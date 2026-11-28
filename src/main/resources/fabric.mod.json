@@ -4,9 +4,13 @@
   "version": "1.0.0",
   "name": "FastMod",
   "description": "FastMod for Fabric 1.21.11",
-  "authors": ["QCY"],
+  "authors": [
+    "QCY",
+    "SP-8N"
+  ],
   "contact": {},
-  "license": "MIT",
+  "license": "All-Rights-Reserved",
+  "icon": "assets/fastmod/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
