@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "name": "FastMod",
   "description": "FastMod for Fabric 1.21.11",
-  "authors": ["You"],
+  "authors": ["QCY"],
   "contact": {},
   "license": "MIT",
   "environment": "client",
