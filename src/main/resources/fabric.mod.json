@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fastmod",
-  "version": "${91 Build}",
+  "version": "1.0.0"
   "name": "Не читы",
   "description": "NotACheat",
   "authors": [
