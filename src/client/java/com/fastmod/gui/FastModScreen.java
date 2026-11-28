@@ -89,10 +89,16 @@ public class FastModScreen extends Screen {
 
         // Тёмная панель
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xE6141418);
+
+        // Рамка вокруг панели (вместо drawBorder)
+        int borderColor = 0xFF3A3A4A;
+        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + 1, borderColor);
+        context.fill(panelX, panelY + PANEL_HEIGHT - 1, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, borderColor);
+        context.fill(panelX, panelY, panelX + 1, panelY + PANEL_HEIGHT, borderColor);
+        context.fill(panelX + PANEL_WIDTH - 1, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, borderColor);
+
         // Верхняя неоновая полоса
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + 2, 0xFF8A2BE2);
-        // Рамка
-        context.drawBorder(panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, 0xFF3A3A4A);
 
         // Заголовок
         context.drawCenteredTextWithShadow(
@@ -116,7 +122,6 @@ public class FastModScreen extends Screen {
         return false;
     }
 
-    // Универсальный ползунок для любых целых диапазонов (0-100, 1-360 и т.д.)
     private static class IntSlider extends SliderWidget {
         private final String label;
         private final String suffix;
