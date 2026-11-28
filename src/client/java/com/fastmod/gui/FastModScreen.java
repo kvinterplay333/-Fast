@@ -84,13 +84,13 @@ public class FastModScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
 
         // Тёмная панель
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xE6141418);
 
-        // Рамка вокруг панели (вместо drawBorder)
+        // Рамка вокруг панели
         int borderColor = 0xFF3A3A4A;
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + 1, borderColor);
         context.fill(panelX, panelY + PANEL_HEIGHT - 1, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, borderColor);
@@ -113,7 +113,10 @@ public class FastModScreen extends Screen {
         context.fill(panelX + 16, panelY + 83, panelX + PANEL_WIDTH - 16, panelY + 84, 0xFF2C2C38);
         context.fill(panelX + 16, panelY + 139, panelX + PANEL_WIDTH - 16, panelY + 140, 0xFF2C2C38);
         context.fill(panelX + 16, panelY + 226, panelX + PANEL_WIDTH - 16, panelY + 227, 0xFF2C2C38);
+    }
 
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
     }
 
