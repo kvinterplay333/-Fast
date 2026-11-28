@@ -8,8 +8,8 @@ import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
 public class FastModScreen extends Screen {
-    private static final int PANEL_WIDTH = 260;
-    private static final int PANEL_HEIGHT = 185;
+    private static final int PANEL_WIDTH = 270;
+    private static final int PANEL_HEIGHT = 275;
 
     private int panelX;
     private int panelY;
@@ -26,35 +26,52 @@ public class FastModScreen extends Screen {
         int widgetWidth = PANEL_WIDTH - 32;
         int startX = panelX + 16;
 
-        // Кнопка переключения FastUse
+        // --- FastUse ---
         this.addDrawableChild(ButtonWidget.builder(getToggleText("FastUse", ModConfig.fastUseEnabled), button -> {
             ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
             button.setMessage(getToggleText("FastUse", ModConfig.fastUseEnabled));
-        }).dimensions(startX, panelY + 36, widgetWidth, 20).build());
+        }).dimensions(startX, panelY + 34, widgetWidth, 20).build());
 
-        // Ползунок FastUse (0 - 100 тиков)
-        this.addDrawableChild(new TickSlider(
-                startX, panelY + 62, widgetWidth, 20,
-                "FastUse Delay", ModConfig.fastUseDelay,
+        this.addDrawableChild(new IntSlider(
+                startX, panelY + 58, widgetWidth, 20,
+                "FastUse Delay", " тиков", 0, 100, ModConfig.fastUseDelay,
                 value -> ModConfig.fastUseDelay = value
         ));
 
-        // Кнопка переключения FastBreak
+        // --- FastBreak ---
         this.addDrawableChild(ButtonWidget.builder(getToggleText("FastBreak", ModConfig.fastBreakEnabled), button -> {
             ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
             button.setMessage(getToggleText("FastBreak", ModConfig.fastBreakEnabled));
-        }).dimensions(startX, panelY + 98, widgetWidth, 20).build());
+        }).dimensions(startX, panelY + 90, widgetWidth, 20).build());
 
-        // Ползунок FastBreak (0 - 100 тиков)
-        this.addDrawableChild(new TickSlider(
-                startX, panelY + 124, widgetWidth, 20,
-                "FastBreak Delay", ModConfig.fastBreakDelay,
+        this.addDrawableChild(new IntSlider(
+                startX, panelY + 114, widgetWidth, 20,
+                "FastBreak Delay", " тиков", 0, 100, ModConfig.fastBreakDelay,
                 value -> ModConfig.fastBreakDelay = value
         ));
 
+        // --- KillAura ---
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("KillAura", ModConfig.killAuraEnabled), button -> {
+            ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
+            button.setMessage(getToggleText("KillAura", ModConfig.killAuraEnabled));
+        }).dimensions(startX, panelY + 146, widgetWidth, 20).build());
+
+        // Ползунок угла 1 - 360 градусов
+        this.addDrawableChild(new IntSlider(
+                startX, panelY + 170, widgetWidth, 20,
+                "Угол (FOV)", "°", 1, 360, ModConfig.killAuraFov,
+                value -> ModConfig.killAuraFov = value
+        ));
+
+        // Переключатель режима 1.8 PvP
+        this.addDrawableChild(ButtonWidget.builder(getPvpModeText(), button -> {
+            ModConfig.pvpMode = ModConfig.pvpMode.next();
+            button.setMessage(getPvpModeText());
+        }).dimensions(startX, panelY + 194, widgetWidth, 20).build());
+
         // Кнопка закрытия
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), button -> this.close())
-                .dimensions(startX + widgetWidth / 4, panelY + 154, widgetWidth / 2, 20)
+                .dimensions(startX + widgetWidth / 4, panelY + 242, widgetWidth / 2, 20)
                 .build());
     }
 
@@ -62,31 +79,34 @@ public class FastModScreen extends Screen {
         return Text.literal(name + ": " + (enabled ? "§aВКЛ" : "§cВЫКЛ"));
     }
 
+    private Text getPvpModeText() {
+        return Text.literal("1.8 PvP: §e" + ModConfig.pvpMode.getDisplayName());
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Затемнение фона
         this.renderBackground(context, mouseX, mouseY, delta);
 
-        // Основная тёмная панель
+        // Тёмная панель
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xE6141418);
-
-        // Акцентная верхняя полоса (фиолетовый неон)
+        // Верхняя неоновая полоса
         context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + 2, 0xFF8A2BE2);
-
-        // Тонкая рамка вокруг панели
+        // Рамка
         context.drawBorder(panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, 0xFF3A3A4A);
 
-        // Заголовок по центру
+        // Заголовок
         context.drawCenteredTextWithShadow(
                 this.textRenderer,
-                Text.literal("§lFastMod §7v1.0"),
+                Text.literal("§lFastMod §7v1.1"),
                 this.width / 2,
-                panelY + 13,
+                panelY + 12,
                 0xFFFFFF
         );
 
-        // Разделительная линия между блоками
-        context.fill(panelX + 16, panelY + 90, panelX + PANEL_WIDTH - 16, panelY + 91, 0xFF2C2C38);
+        // Разделители между секциями
+        context.fill(panelX + 16, panelY + 83, panelX + PANEL_WIDTH - 16, panelY + 84, 0xFF2C2C38);
+        context.fill(panelX + 16, panelY + 139, panelX + PANEL_WIDTH - 16, panelY + 140, 0xFF2C2C38);
+        context.fill(panelX + 16, panelY + 226, panelX + PANEL_WIDTH - 16, panelY + 227, 0xFF2C2C38);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -96,28 +116,37 @@ public class FastModScreen extends Screen {
         return false;
     }
 
-    // Кастомный ползунок от 0 до 100 тиков
-    private static class TickSlider extends SliderWidget {
+    // Универсальный ползунок для любых целых диапазонов (0-100, 1-360 и т.д.)
+    private static class IntSlider extends SliderWidget {
         private final String label;
+        private final String suffix;
+        private final int min;
+        private final int max;
         private final java.util.function.IntConsumer onChange;
 
-        public TickSlider(int x, int y, int width, int height, String label, int initialTicks, java.util.function.IntConsumer onChange) {
-            super(x, y, width, height, Text.empty(), initialTicks / 100.0);
+        public IntSlider(int x, int y, int width, int height, String label, String suffix,
+                         int min, int max, int initialValue, java.util.function.IntConsumer onChange) {
+            super(x, y, width, height, Text.empty(), (double) (initialValue - min) / (max - min));
             this.label = label;
+            this.suffix = suffix;
+            this.min = min;
+            this.max = max;
             this.onChange = onChange;
             this.updateMessage();
         }
 
+        private int getIntValue() {
+            return min + (int) Math.round(this.value * (max - min));
+        }
+
         @Override
         protected void updateMessage() {
-            int ticks = (int) Math.round(this.value * 100.0);
-            this.setMessage(Text.literal(label + ": §b" + ticks + " тиков"));
+            this.setMessage(Text.literal(label + ": §b" + getIntValue() + suffix));
         }
 
         @Override
         protected void applyValue() {
-            int ticks = (int) Math.round(this.value * 100.0);
-            this.onChange.accept(ticks);
+            this.onChange.accept(getIntValue());
         }
     }
 }
