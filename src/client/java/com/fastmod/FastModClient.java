@@ -15,11 +15,11 @@ public class FastModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Клавиша открытия меню: Right Shift
+        // Клавиша открытия меню: Right Alt (RAlt)
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.fastmod.opengui",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                GLFW.GLFW_KEY_RIGHT_ALT,
                 "category.fastmod"
         ));
 
@@ -31,7 +31,7 @@ public class FastModClient implements ClientModInitializer {
 
             if (client.player == null || client.interactionManager == null) return;
 
-            // Логика FastUse (ограничение задержки использования предметов)
+            // Логика FastUse
             if (ModConfig.fastUseEnabled) {
                 MinecraftClientAccessor mcAccessor = (MinecraftClientAccessor) client;
                 if (mcAccessor.getItemUseCooldown() > ModConfig.fastUseDelay) {
@@ -39,7 +39,7 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
-            // Логика FastBreak (ограничение задержки ломания блоков)
+            // Логика FastBreak
             if (ModConfig.fastBreakEnabled) {
                 ClientPlayerInteractionManagerAccessor imAccessor =
                         (ClientPlayerInteractionManagerAccessor) client.interactionManager;
