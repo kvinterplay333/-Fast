@@ -1,17 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "fastmod",
-  "version": "1.0.0"
-  "name": "Не читы",
-  "description": "NotACheat",
-  "authors": [
-    "Haulou",
-    "QCY"
-  ],
-  "contact": {
-    "homepage": "https://ваша-ссылка.com",
-    "sources": "https://github.com/ваш-ник/ваш-репозиторий"
-  },
+  "version": "1.0.0",
+  "name": "FastMod",
+  "description": "FastMod for Fabric 1.21.11",
+  "authors": ["You"],
+  "contact": {},
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
@@ -24,7 +18,7 @@
   ],
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.11",
+    "minecraft": "~1.21",
     "java": ">=21",
     "fabric-api": "*"
   }
