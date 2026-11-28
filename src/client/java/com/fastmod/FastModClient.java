@@ -7,7 +7,6 @@ import com.fastmod.render.KillAuraRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -20,6 +19,7 @@ import org.lwjgl.glfw.GLFW;
 public class FastModClient implements ClientModInitializer {
     private static KeyBinding openGuiKey;
     private int attackTickCounter = 0;
+    private int renderTickCounter = 0;
 
     @Override
     public void onInitializeClient() {
@@ -30,9 +30,6 @@ public class FastModClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_ALT,
                 KeyBinding.Category.MISC
         ));
-
-        // Регистрация отрисовки круга 360° вокруг игрока
-        WorldRenderEvents.LAST.register(KillAuraRenderer::renderCircle);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.wasPressed()) {
@@ -58,9 +55,15 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
-            // KillAura (1.8 PvP)
+            // KillAura (1.8 PvP) + отрисовка круга 360°
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
+
+                renderTickCounter++;
+                if (renderTickCounter >= 3) { // Обновляем круг каждые 3 тика, чтобы не нагружать FPS
+                    KillAuraRenderer.renderCircle(client);
+                    renderTickCounter = 0;
+                }
             }
         });
     }
