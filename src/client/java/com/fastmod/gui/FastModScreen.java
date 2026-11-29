@@ -60,7 +60,7 @@ public class FastModScreen extends Screen {
 
         int panelW = 210;
         int mainH = 140;
-        int secretH = 265;
+        int secretH = 310;
 
         int mainX = secretUnlocked ? (this.width / 2) - panelW - 10 : (this.width - panelW) / 2;
         int mainY = (this.height - mainH) / 2;
@@ -128,6 +128,14 @@ public class FastModScreen extends Screen {
             if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "AutoParkour", ModConfig.autoParkourEnabled, mouseX, mouseY, justClicked)) {
                 ModConfig.autoParkourEnabled = !ModConfig.autoParkourEnabled;
             }
+
+            sy += 22;
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "ElytraFly", ModConfig.elytraFlyEnabled, mouseX, mouseY, justClicked)) {
+                ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
+            }
+
+            sy += 22;
+            ModConfig.elytraBoost = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Boost", "", 1, 50, ModConfig.elytraBoost, mouseX, mouseY, isMouseDown);
 
             sy += 22;
             String keyName = waitingForBind ? "..." : getKeyName(ModConfig.killAuraKey);
