@@ -3,158 +3,217 @@ package com.fastmod.gui;
 import com.fastmod.ModConfig;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 public class FastModScreen extends Screen {
-    private static final int PANEL_WIDTH = 270;
-    private static final int PANEL_HEIGHT = 275;
+    private boolean secretUnlocked = false;
+    private int pageDownCount = 0;
+    private boolean wasPageDownPressed = false;
 
-    private int panelX;
-    private int panelY;
+    private boolean wasMouseDown = false;
+    private boolean waitingForBind = false;
 
     public FastModScreen() {
-        super(Text.literal("FastMod Settings"));
-    }
-
-    @Override
-    protected void init() {
-        this.panelX = (this.width - PANEL_WIDTH) / 2;
-        this.panelY = (this.height - PANEL_HEIGHT) / 2;
-
-        int widgetWidth = PANEL_WIDTH - 32;
-        int startX = panelX + 16;
-
-        // --- FastUse ---
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("FastUse", ModConfig.fastUseEnabled), button -> {
-            ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
-            button.setMessage(getToggleText("FastUse", ModConfig.fastUseEnabled));
-        }).dimensions(startX, panelY + 34, widgetWidth, 20).build());
-
-        this.addDrawableChild(new IntSlider(
-                startX, panelY + 58, widgetWidth, 20,
-                "FastUse Delay", " тиков", 0, 100, ModConfig.fastUseDelay,
-                value -> ModConfig.fastUseDelay = value
-        ));
-
-        // --- FastBreak ---
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("FastBreak", ModConfig.fastBreakEnabled), button -> {
-            ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
-            button.setMessage(getToggleText("FastBreak", ModConfig.fastBreakEnabled));
-        }).dimensions(startX, panelY + 90, widgetWidth, 20).build());
-
-        this.addDrawableChild(new IntSlider(
-                startX, panelY + 114, widgetWidth, 20,
-                "FastBreak Delay", " тиков", 0, 100, ModConfig.fastBreakDelay,
-                value -> ModConfig.fastBreakDelay = value
-        ));
-
-        // --- KillAura ---
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("KillAura", ModConfig.killAuraEnabled), button -> {
-            ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
-            button.setMessage(getToggleText("KillAura", ModConfig.killAuraEnabled));
-        }).dimensions(startX, panelY + 146, widgetWidth, 20).build());
-
-        // Ползунок угла 1 - 360 градусов
-        this.addDrawableChild(new IntSlider(
-                startX, panelY + 170, widgetWidth, 20,
-                "Угол (FOV)", "°", 1, 360, ModConfig.killAuraFov,
-                value -> ModConfig.killAuraFov = value
-        ));
-
-        // Переключатель режима 1.8 PvP
-        this.addDrawableChild(ButtonWidget.builder(getPvpModeText(), button -> {
-            ModConfig.pvpMode = ModConfig.pvpMode.next();
-            button.setMessage(getPvpModeText());
-        }).dimensions(startX, panelY + 194, widgetWidth, 20).build());
-
-        // Кнопка закрытия
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), button -> this.close())
-                .dimensions(startX + widgetWidth / 4, panelY + 242, widgetWidth / 2, 20)
-                .build());
-    }
-
-    private Text getToggleText(String name, boolean enabled) {
-        return Text.literal(name + ": " + (enabled ? "§aВКЛ" : "§cВЫКЛ"));
-    }
-
-    private Text getPvpModeText() {
-        return Text.literal("1.8 PvP: §e" + ModConfig.pvpMode.getDisplayName());
+        super(Text.literal("FastMod"));
     }
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.renderBackground(context, mouseX, mouseY, delta);
-
-        // Тёмная панель
-        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, 0xE6141418);
-
-        // Рамка вокруг панели
-        int borderColor = 0xFF3A3A4A;
-        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + 1, borderColor);
-        context.fill(panelX, panelY + PANEL_HEIGHT - 1, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, borderColor);
-        context.fill(panelX, panelY, panelX + 1, panelY + PANEL_HEIGHT, borderColor);
-        context.fill(panelX + PANEL_WIDTH - 1, panelY, panelX + PANEL_WIDTH, panelY + PANEL_HEIGHT, borderColor);
-
-        // Верхняя неоновая полоса
-        context.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + 2, 0xFF8A2BE2);
-
-        // Заголовок
-        context.drawCenteredTextWithShadow(
-                this.textRenderer,
-                Text.literal("§lFastMod §7v1.1"),
-                this.width / 2,
-                panelY + 12,
-                0xFFFFFF
-        );
-
-        // Разделители между секциями
-        context.fill(panelX + 16, panelY + 83, panelX + PANEL_WIDTH - 16, panelY + 84, 0xFF2C2C38);
-        context.fill(panelX + 16, panelY + 139, panelX + PANEL_WIDTH - 16, panelY + 140, 0xFF2C2C38);
-        context.fill(panelX + 16, panelY + 226, panelX + PANEL_WIDTH - 16, panelY + 227, 0xFF2C2C38);
+        // Лёгкое прозрачное затемнение без стандартного размытия Minecraft
+        context.fill(0, 0, this.width, this.height, 0x44000000);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
+        this.renderBackground(context, mouseX, mouseY, delta);
+
+        long window = this.client.getWindow().getHandle();
+
+        // Проверка 3 нажатий PageDown для открытия скрытого меню
+        boolean isPageDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_PAGE_DOWN) == GLFW.GLFW_PRESS;
+        if (isPageDown && !wasPageDownPressed) {
+            pageDownCount++;
+            if (pageDownCount >= 3) {
+                secretUnlocked = !secretUnlocked;
+                pageDownCount = 0;
+            }
+        }
+        wasPageDownPressed = isPageDown;
+
+        // Ожидание нажатия клавиши для бинда KillAura
+        if (waitingForBind) {
+            for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
+                if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS) {
+                    if (key == GLFW.GLFW_KEY_ESCAPE) {
+                        ModConfig.killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
+                    } else {
+                        ModConfig.killAuraKey = key;
+                    }
+                    waitingForBind = false;
+                    break;
+                }
+            }
+        }
+
+        boolean isMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean justClicked = isMouseDown && !wasMouseDown;
+
+        // Размеры панелей
+        int panelW = 210;
+        int mainH = 140;
+        int secretH = 265;
+
+        int mainX = secretUnlocked ? (this.width / 2) - panelW - 10 : (this.width - panelW) / 2;
+        int mainY = (this.height - mainH) / 2;
+
+        // --- ОСНОВНАЯ ПАНЕЛЬ (FastUse & FastBreak) ---
+        drawGlassPanel(context, mainX, mainY, panelW, mainH, "FastMod");
+
+        int y = mainY + 28;
+        if (drawToggle(context, mainX + 12, y, panelW - 24, 20, "FastUse", ModConfig.fastUseEnabled, mouseX, mouseY, justClicked)) {
+            ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
+        }
+        y += 24;
+        ModConfig.fastUseDelay = drawSlider(context, mainX + 12, y, panelW - 24, 18, "Задержка", " т.", 0, 100, ModConfig.fastUseDelay, mouseX, mouseY, isMouseDown);
+
+        y += 28;
+        if (drawToggle(context, mainX + 12, y, panelW - 24, 20, "FastBreak", ModConfig.fastBreakEnabled, mouseX, mouseY, justClicked)) {
+            ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
+        }
+        y += 24;
+        ModConfig.fastBreakDelay = drawSlider(context, mainX + 12, y, panelW - 24, 18, "Задержка", " т.", 0, 100, ModConfig.fastBreakDelay, mouseX, mouseY, isMouseDown);
+
+        // --- СКРЫТАЯ ПАНЕЛЬ (открывается по 3x PageDown) ---
+        if (secretUnlocked) {
+            int secX = (this.width / 2) + 10;
+            int secY = (this.height - secretH) / 2;
+
+            drawGlassPanel(context, secX, secY, panelW, secretH, "Combat & Move");
+
+            int sy = secY + 28;
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "KillAura", ModConfig.killAuraEnabled, mouseX, mouseY, justClicked)) {
+                ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
+            }
+            sy += 22;
+            ModConfig.killAuraFov = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Угол FOV", "°", 1, 360, ModConfig.killAuraFov, mouseX, mouseY, isMouseDown);
+
+            sy += 22;
+            ModConfig.noiseLevel = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Шум (1-3)", "", 1, 3, ModConfig.noiseLevel, mouseX, mouseY, isMouseDown);
+
+            sy += 22;
+            if (drawButton(context, secX + 12, sy, panelW - 24, 18, "1.8 PvP: " + ModConfig.pvpMode.getName(), mouseX, mouseY, justClicked)) {
+                ModConfig.pvpMode = ModConfig.pvpMode.next();
+            }
+
+            sy += 22;
+            if (drawButton(context, secX + 12, sy, panelW - 24, 18, "Цель: " + ModConfig.targetFilter.getName(), mouseX, mouseY, justClicked)) {
+                ModConfig.targetFilter = ModConfig.targetFilter.next();
+            }
+
+            sy += 22;
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Silent", ModConfig.silentEnabled, mouseX, mouseY, justClicked)) {
+                ModConfig.silentEnabled = !ModConfig.silentEnabled;
+            }
+
+            sy += 22;
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Визуал (Круг)", ModConfig.visualsEnabled, mouseX, mouseY, justClicked)) {
+                ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
+            }
+
+            sy += 22;
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "TargetESP", ModConfig.targetEspEnabled, mouseX, mouseY, justClicked)) {
+                ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
+            }
+
+            sy += 22;
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "AutoParkour", ModConfig.autoParkourEnabled, mouseX, mouseY, justClicked)) {
+                ModConfig.autoParkourEnabled = !ModConfig.autoParkourEnabled;
+            }
+
+            sy += 22;
+            String keyName = waitingForBind ? "..." : getKeyName(ModConfig.killAuraKey);
+            if (drawButton(context, secX + 12, sy, panelW - 24, 18, "Бинд KA: [" + keyName + "]", mouseX, mouseY, justClicked)) {
+                waitingForBind = true;
+            }
+        }
+
+        // Круг вокруг курсора мыши
+        drawCursorCircle(context, mouseX, mouseY, 10, 0xCC9D4EDD);
+
+        wasMouseDown = isMouseDown;
+    }
+
+    private void drawGlassPanel(DrawContext ctx, int x, int y, int w, int h, String title) {
+        // Полупрозрачное стекло
+        ctx.fill(x, y, x + w, y + h, 0x99101018);
+        // Неоновая верхняя полоса
+        ctx.fill(x, y, x + w, y + 2, 0xFF9D4EDD);
+        // Тонкая рамка
+        int border = 0x66FFFFFF;
+        ctx.fill(x, y + h - 1, x + w, y + h, border);
+        ctx.fill(x, y, x + 1, y + h, border);
+        ctx.fill(x + w - 1, y, x + w, y + h, border);
+        // Заголовок
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§l" + title), x + w / 2, y + 9, 0xFFFFFF);
+    }
+
+    private boolean drawToggle(DrawContext ctx, int x, int y, int w, int h, String label, boolean enabled, int mx, int my, boolean clicked) {
+        boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
+        int bg = hovered ? 0x88282838 : 0x66181822;
+        ctx.fill(x, y, x + w, y + h, bg);
+        // Индикатор слева
+        ctx.fill(x, y, x + 3, y + h, enabled ? 0xFF4CC9F0 : 0xFF555566);
+
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal(label), x + 8, y + (h - 8) / 2, 0xFFFFFF);
+        String state = enabled ? "§aВКЛ" : "§cВЫКЛ";
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal(state), x + w - this.textRenderer.getWidth(state) - 6, y + (h - 8) / 2, 0xFFFFFF);
+        return hovered && clicked;
+    }
+
+    private boolean drawButton(DrawContext ctx, int x, int y, int w, int h, String text, int mx, int my, boolean clicked) {
+        boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
+        ctx.fill(x, y, x + w, y + h, hovered ? 0x882D2D44 : 0x66181822);
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal(text), x + w / 2, y + (h - 8) / 2, 0xFFE0E0FF);
+        return hovered && clicked;
+    }
+
+    private int drawSlider(DrawContext ctx, int x, int y, int w, int h, String label, String suffix, int min, int max, int value, int mx, int my, boolean mouseDown) {
+        boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
+        int result = value;
+
+        if (hovered && mouseDown) {
+            double ratio = Math.max(0.0, Math.min(1.0, (double) (mx - x) / w));
+            result = min + (int) Math.round(ratio * (max - min));
+        }
+
+        double fillRatio = (double) (result - min) / (max - min);
+        ctx.fill(x, y, x + w, y + h, 0x6612121A);
+        ctx.fill(x, y, x + (int) (w * fillRatio), y + h, 0xAA7B2CBF);
+
+        String text = label + ": §b" + result + suffix;
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal(text), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+        return result;
+    }
+
+    private void drawCursorCircle(DrawContext ctx, int cx, int cy, int radius, int color) {
+        int steps = 36;
+        for (int i = 0; i < steps; i++) {
+            double angle = 2.0 * Math.PI * i / steps;
+            int px = cx + (int) Math.round(Math.cos(angle) * radius);
+            int py = cy + (int) Math.round(Math.sin(angle) * radius);
+            ctx.fill(px, py, px + 2, py + 2, color);
+        }
+    }
+
+    private String getKeyName(int key) {
+        if (key == GLFW.GLFW_KEY_UNKNOWN) return "НЕТ";
+        String name = GLFW.glfwGetKeyName(key, 0);
+        return name != null ? name.toUpperCase() : "KEY_" + key;
     }
 
     @Override
     public boolean shouldPause() {
         return false;
-    }
-
-    private static class IntSlider extends SliderWidget {
-        private final String label;
-        private final String suffix;
-        private final int min;
-        private final int max;
-        private final java.util.function.IntConsumer onChange;
-
-        public IntSlider(int x, int y, int width, int height, String label, String suffix,
-                         int min, int max, int initialValue, java.util.function.IntConsumer onChange) {
-            super(x, y, width, height, Text.empty(), (double) (initialValue - min) / (max - min));
-            this.label = label;
-            this.suffix = suffix;
-            this.min = min;
-            this.max = max;
-            this.onChange = onChange;
-            this.updateMessage();
-        }
-
-        private int getIntValue() {
-            return min + (int) Math.round(this.value * (max - min));
-        }
-
-        @Override
-        protected void updateMessage() {
-            this.setMessage(Text.literal(label + ": §b" + getIntValue() + suffix));
-        }
-
-        @Override
-        protected void applyValue() {
-            this.onChange.accept(getIntValue());
-        }
     }
 }
