@@ -10,28 +10,30 @@ public class ElytraFly {
         if (!ModConfig.elytraFlyEnabled || client.player == null) return;
         if (!client.player.isGliding()) return;
 
-        // Скорость зависит от Boost (1 - 50)
-        double speed = ModConfig.elytraBoost * 0.15;
+        // Обычный буст по горизонтали, когда смотришь вниз (pitch > 10°)
+        if (client.player.getPitch() > 10.0f) {
+            float yawRad = (float) Math.toRadians(client.player.getYaw());
+            double dirX = -Math.sin(yawRad);
+            double dirZ = Math.cos(yawRad);
 
-        double vx = 0.0;
-        double vy = 0.0;
-        double vz = 0.0;
+            Vec3d vel = client.player.getVelocity();
 
-        if (client.options.forwardKey.isPressed()) {
-            Vec3d look = client.player.getRotationVector();
-            vx = look.x * speed;
-            vy = look.y * speed;
-            vz = look.z * speed;
+            // Сила ускорения от ползунка Boost (1 - 50)
+            double boost = ModConfig.elytraBoost * 0.01;
+            double newX = vel.x + dirX * boost;
+            double newZ = vel.z + dirZ * boost;
+
+            // Ограничение максимальной горизонтальной скорости
+            double maxHorizSpeed = 1.0 + (ModConfig.elytraBoost * 0.1);
+            double horizSpeed = Math.hypot(newX, newZ);
+            if (horizSpeed > maxHorizSpeed) {
+                double scale = maxHorizSpeed / horizSpeed;
+                newX *= scale;
+                newZ *= scale;
+            }
+
+            // vel.y не трогаем — остаётся обычная физика элитр без флая
+            client.player.setVelocity(newX, vel.y, newZ);
         }
-
-        // Пробел — вверх, Shift — вниз
-        if (client.options.jumpKey.isPressed()) {
-            vy += speed * 0.5;
-        }
-        if (client.options.sneakKey.isPressed()) {
-            vy -= speed * 0.5;
-        }
-
-        client.player.setVelocity(vx, vy, vz);
     }
 }
