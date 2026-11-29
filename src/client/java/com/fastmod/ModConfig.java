@@ -1,38 +1,65 @@
 package com.fastmod;
 
+import net.minecraft.entity.LivingEntity;
+import org.lwjgl.glfw.GLFW;
+
 public class ModConfig {
-    // FastUse
+    // --- Основное меню ---
     public static boolean fastUseEnabled = false;
-    public static int fastUseDelay = 0;
+    public static int fastUseDelay = 0; // 0 - 100
 
-    // FastBreak
     public static boolean fastBreakEnabled = false;
-    public static int fastBreakDelay = 0;
+    public static int fastBreakDelay = 0; // 0 - 100
 
-    // KillAura
+    // --- Скрытое меню (3x PageDown) ---
     public static boolean killAuraEnabled = false;
-    public static int killAuraFov = 360; // от 1 до 360 градусов
-    public static double killAuraRange = 3.8; // дистанция удара в блоках
+    public static int killAuraFov = 180; // 1 - 360 градусов
+    public static double killAuraRange = 3.8;
+    public static int noiseLevel = 1; // 1 - точно, 2 - задержки, 3 - как человек (промахи)
+    public static boolean silentEnabled = false;
+    public static boolean visualsEnabled = true;
+    public static boolean targetEspEnabled = true;
+    public static boolean autoParkourEnabled = false;
+
+    // Бинд KillAura (по умолчанию R)
+    public static int killAuraKey = GLFW.GLFW_KEY_R;
+
+    // Режимы 1.8 PvP и фильтры целей
     public static PvpMode pvpMode = PvpMode.UNIVERSAL;
+    public static TargetFilter targetFilter = TargetFilter.ALL;
+
+    // Текущая цель и фиксация (Таргет на 5 секунд)
+    public static LivingEntity currentTarget = null;
+    public static LivingEntity lockedTarget = null;
+    public static long lockExpireTime = 0L;
 
     public enum PvpMode {
         CRITS_ONLY("Только криты"),
         NORMAL("Просто удары"),
         UNIVERSAL("Универсал");
 
-        private final String displayName;
-
-        PvpMode(String displayName) {
-            this.displayName = displayName;
-        }
-
-        public String getDisplayName() {
-            return displayName;
-        }
-
+        private final String name;
+        PvpMode(String name) { this.name = name; }
+        public String getName() { return name; }
         public PvpMode next() {
-            PvpMode[] values = values();
-            return values[(this.ordinal() + 1) % values.length];
+            PvpMode[] v = values();
+            return v[(this.ordinal() + 1) % v.length];
+        }
+    }
+
+    public enum TargetFilter {
+        PLAYERS("Игроки"),
+        PASSIVE("Мирные мобы"),
+        MONSTERS("Монстры"),
+        ALL("Всё"),
+        TARGET("Таргет (5с)");
+
+        private final String name;
+        TargetFilter(String name) { this.name = name; }
+        public String getName() { return name; }
+        public TargetFilter next() {
+            TargetFilter[] v = values();
+            return v[(this.ordinal() + 1) % v.length];
         }
     }
 }
