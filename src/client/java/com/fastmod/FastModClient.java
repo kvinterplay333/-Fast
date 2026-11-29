@@ -4,6 +4,7 @@ import com.fastmod.gui.FastModScreen;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
+import com.fastmod.module.ElytraFly;
 import com.fastmod.render.KillAuraRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -92,6 +93,9 @@ public class FastModClient implements ClientModInitializer {
 
             // AutoParkour
             AutoParkour.tick(client);
+
+            // ElytraFly
+            ElytraFly.tick(client);
 
             // KillAura (1.9+ PvP, свободная камера)
             if (ModConfig.killAuraEnabled) {
