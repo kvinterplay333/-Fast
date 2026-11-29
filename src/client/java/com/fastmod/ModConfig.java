@@ -20,11 +20,13 @@ public class ModConfig {
     public static boolean visualsEnabled = true;
     public static boolean targetEspEnabled = true;
     public static boolean autoParkourEnabled = false;
+    public static boolean elytraFlyEnabled = false;
+    public static int elytraBoost = 10; // 1 - 50
 
     // Бинд KillAura (по умолчанию R)
     public static int killAuraKey = GLFW.GLFW_KEY_R;
 
-    // Режимы 1.8 PvP и фильтры целей
+    // Режимы 1.9+ PvP и фильтры целей
     public static PvpMode pvpMode = PvpMode.UNIVERSAL;
     public static TargetFilter targetFilter = TargetFilter.ALL;
 
