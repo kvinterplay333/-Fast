@@ -20,7 +20,6 @@ public class FastModScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Лёгкое прозрачное затемнение без стандартного размытия Minecraft
         context.fill(0, 0, this.width, this.height, 0x44000000);
     }
 
@@ -59,7 +58,6 @@ public class FastModScreen extends Screen {
         boolean isMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean justClicked = isMouseDown && !wasMouseDown;
 
-        // Размеры панелей
         int panelW = 210;
         int mainH = 140;
         int secretH = 265;
@@ -102,7 +100,7 @@ public class FastModScreen extends Screen {
             ModConfig.noiseLevel = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Шум (1-3)", "", 1, 3, ModConfig.noiseLevel, mouseX, mouseY, isMouseDown);
 
             sy += 22;
-            if (drawButton(context, secX + 12, sy, panelW - 24, 18, "1.8 PvP: " + ModConfig.pvpMode.getName(), mouseX, mouseY, justClicked)) {
+            if (drawButton(context, secX + 12, sy, panelW - 24, 18, "1.9 PvP: " + ModConfig.pvpMode.getName(), mouseX, mouseY, justClicked)) {
                 ModConfig.pvpMode = ModConfig.pvpMode.next();
             }
 
@@ -145,29 +143,24 @@ public class FastModScreen extends Screen {
     }
 
     private void drawGlassPanel(DrawContext ctx, int x, int y, int w, int h, String title) {
-        // Полупрозрачное стекло
         ctx.fill(x, y, x + w, y + h, 0x99101018);
-        // Неоновая верхняя полоса
         ctx.fill(x, y, x + w, y + 2, 0xFF9D4EDD);
-        // Тонкая рамка
         int border = 0x66FFFFFF;
         ctx.fill(x, y + h - 1, x + w, y + h, border);
         ctx.fill(x, y, x + 1, y + h, border);
         ctx.fill(x + w - 1, y, x + w, y + h, border);
-        // Заголовок
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§l" + title), x + w / 2, y + 9, 0xFFFFFF);
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§l" + title), x + w / 2, y + 9, 0xFFFFFFFF);
     }
 
     private boolean drawToggle(DrawContext ctx, int x, int y, int w, int h, String label, boolean enabled, int mx, int my, boolean clicked) {
         boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
         int bg = hovered ? 0x88282838 : 0x66181822;
         ctx.fill(x, y, x + w, y + h, bg);
-        // Индикатор слева
         ctx.fill(x, y, x + 3, y + h, enabled ? 0xFF4CC9F0 : 0xFF555566);
 
-        ctx.drawTextWithShadow(this.textRenderer, Text.literal(label), x + 8, y + (h - 8) / 2, 0xFFFFFF);
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal(label), x + 8, y + (h - 8) / 2, 0xFFFFFFFF);
         String state = enabled ? "§aВКЛ" : "§cВЫКЛ";
-        ctx.drawTextWithShadow(this.textRenderer, Text.literal(state), x + w - this.textRenderer.getWidth(state) - 6, y + (h - 8) / 2, 0xFFFFFF);
+        ctx.drawTextWithShadow(this.textRenderer, Text.literal(state), x + w - this.textRenderer.getWidth(state) - 6, y + (h - 8) / 2, 0xFFFFFFFF);
         return hovered && clicked;
     }
 
@@ -192,7 +185,7 @@ public class FastModScreen extends Screen {
         ctx.fill(x, y, x + (int) (w * fillRatio), y + h, 0xAA7B2CBF);
 
         String text = label + ": §b" + result + suffix;
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal(text), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal(text), x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
         return result;
     }
 
