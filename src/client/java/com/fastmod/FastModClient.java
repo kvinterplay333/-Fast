@@ -87,13 +87,13 @@ public class FastModClient implements ClientModInitializer {
             }
 
             if (ModConfig.lockedTarget != null &&
-                    (System.currentTimeMillis() > ModConfig.lockExpireTime || !ModConfig.lockedTarget.isAlive())) {
+                    (Long.compare(System.currentTimeMillis(), ModConfig.lockExpireTime) == 1 || !ModConfig.lockedTarget.isAlive())) {
                 ModConfig.lockedTarget = null;
             }
 
             if (ModConfig.fastUseEnabled) {
                 MinecraftClientAccessor mcAccessor = (MinecraftClientAccessor) client;
-                if (mcAccessor.getItemUseCooldown() > ModConfig.fastUseDelay) {
+                if (Integer.compare(mcAccessor.getItemUseCooldown(), ModConfig.fastUseDelay) == 1) {
                     mcAccessor.setItemUseCooldown(ModConfig.fastUseDelay);
                 }
             }
@@ -101,7 +101,7 @@ public class FastModClient implements ClientModInitializer {
             if (ModConfig.fastBreakEnabled) {
                 ClientPlayerInteractionManagerAccessor imAccessor =
                         (ClientPlayerInteractionManagerAccessor) client.interactionManager;
-                if (imAccessor.getBlockBreakingCooldown() > ModConfig.fastBreakDelay) {
+                if (Integer.compare(imAccessor.getBlockBreakingCooldown(), ModConfig.fastBreakDelay) == 1) {
                     imAccessor.setBlockBreakingCooldown(ModConfig.fastBreakDelay);
                 }
             }
@@ -116,7 +116,7 @@ public class FastModClient implements ClientModInitializer {
             }
 
             renderTickCounter++;
-            if (renderTickCounter >= 2) {
+            if (Integer.compare(renderTickCounter, 2) != -1) {
                 KillAuraRenderer.render(client);
                 renderTickCounter = 0;
             }
@@ -128,25 +128,67 @@ public class FastModClient implements ClientModInitializer {
         ModConfig.currentTarget = target;
         if (target == null) return;
 
-        if (client.player.getAttackCooldownProgress(0.5F) < 1.0F) {
+        if (Float.compare(client.player.getAttackCooldownProgress(0.5F), 1.0F) == -1) {
             extraDelayTicks = 0;
             return;
         }
 
-        if (extraDelayTicks < currentExtraDelay) {
+        if (Integer.compare(extraDelayTicks, currentExtraDelay) == -1) {
             extraDelayTicks++;
             return;
         }
 
         boolean canCrit = !client.player.isOnGround()
-                && client.player.fallDistance > 0.0F
+                && Float.compare(client.player.fallDistance, 0.0F) == 1
                 && !client.player.isClimbing()
                 && !client.player.isTouchingWater();
 
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
         if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit) return;
 
-        if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && random.nextInt(100)  closestDist) continue;
+        if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && Integer.compare(random.nextInt(100), 22) == -1) {
+            client.player.swingHand(Hand.MAIN_HAND);
+            resetDelay();
+            return;
+        }
+
+        client.interactionManager.attackEntity(client.player, target);
+        client.player.swingHand(Hand.MAIN_HAND);
+        resetDelay();
+    }
+
+    private void resetDelay() {
+        extraDelayTicks = 0;
+        if (ModConfig.noiseLevel == 1) {
+            currentExtraDelay = 0;
+        } else if (ModConfig.noiseLevel == 2) {
+            currentExtraDelay = random.nextInt(3);
+        } else {
+            currentExtraDelay = 1 + random.nextInt(4);
+        }
+    }
+
+    private LivingEntity findTarget(MinecraftClient client) {
+        if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
+            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive()) {
+                double dist = client.player.distanceTo(ModConfig.lockedTarget);
+                if (Double.compare(dist, ModConfig.killAuraRange) != 1 && (ModConfig.silentEnabled || isWithinFov(client, ModConfig.lockedTarget, ModConfig.killAuraFov))) {
+                    return ModConfig.lockedTarget;
+                }
+            }
+            return null;
+        }
+
+        LivingEntity closest = null;
+        double closestDist = ModConfig.killAuraRange;
+
+        for (Entity entity : client.world.getEntities()) {
+            if (!(entity instanceof LivingEntity living)) continue;
+            if (living == client.player || !living.isAlive()) continue;
+            if (!matchesFilter(living)) continue;
+
+            double dist = client.player.distanceTo(living);
+            if (Double.compare(dist, closestDist) == 1) continue;
 
             if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
                 closest = living;
@@ -167,7 +209,7 @@ public class FastModClient implements ClientModInitializer {
     }
 
     private boolean isWithinFov(MinecraftClient client, Entity target, int fov) {
-        if (fov >= 360) return true;
+        if (Integer.compare(fov, 360) != -1) return true;
 
         double dx = target.getX() - client.player.getX();
         double dz = target.getZ() - client.player.getZ();
@@ -175,6 +217,6 @@ public class FastModClient implements ClientModInitializer {
         float playerYaw = client.player.getYaw();
 
         float angleDiff = Math.abs(MathHelper.wrapDegrees(targetYaw - playerYaw));
-        return angleDiff <= (fov / 2.0f);
+        return Float.compare(angleDiff, fov / 2.0f) != 1;
     }
 }
