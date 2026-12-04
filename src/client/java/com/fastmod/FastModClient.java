@@ -38,7 +38,6 @@ public class FastModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Запуск Discord RPC
         DiscordRpcManager.start();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -64,7 +63,6 @@ public class FastModClient implements ClientModInitializer {
                 KeyBinding.Category.MISC
         ));
 
-        // Фиксация цели на 5 секунд при ударе (для режима "Таргет")
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (entity instanceof LivingEntity living && living != player) {
                 ModConfig.lockedTarget = living;
@@ -80,7 +78,6 @@ public class FastModClient implements ClientModInitializer {
 
             if (client.player == null || client.world == null || client.interactionManager == null) return;
 
-            // Обработка кастомного бинда KillAura (вне меню)
             if (client.currentScreen == null && ModConfig.killAuraKey != GLFW.GLFW_KEY_UNKNOWN) {
                 boolean isPressed = GLFW.glfwGetKey(client.getWindow().getHandle(), ModConfig.killAuraKey) == GLFW.GLFW_PRESS;
                 if (isPressed && !wasBindPressed) {
@@ -89,13 +86,11 @@ public class FastModClient implements ClientModInitializer {
                 wasBindPressed = isPressed;
             }
 
-            // Сброс таргета по истечении 5 секунд
             if (ModConfig.lockedTarget != null &&
                     (System.currentTimeMillis() > ModConfig.lockExpireTime || !ModConfig.lockedTarget.isAlive())) {
                 ModConfig.lockedTarget = null;
             }
 
-            // FastUse
             if (ModConfig.fastUseEnabled) {
                 MinecraftClientAccessor mcAccessor = (MinecraftClientAccessor) client;
                 if (mcAccessor.getItemUseCooldown() > ModConfig.fastUseDelay) {
@@ -103,7 +98,6 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
-            // FastBreak
             if (ModConfig.fastBreakEnabled) {
                 ClientPlayerInteractionManagerAccessor imAccessor =
                         (ClientPlayerInteractionManagerAccessor) client.interactionManager;
@@ -112,20 +106,15 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
-            // AutoParkour
             AutoParkour.tick(client);
-
-            // ElytraFly
             ElytraFly.tick(client);
 
-            // KillAura (1.9+ PvP, свободная камера)
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
             } else {
                 ModConfig.currentTarget = null;
             }
 
-            // Отрисовка FOV-дуги и TargetESP
             renderTickCounter++;
             if (renderTickCounter >= 2) {
                 KillAuraRenderer.render(client);
@@ -139,13 +128,11 @@ public class FastModClient implements ClientModInitializer {
         ModConfig.currentTarget = target;
         if (target == null) return;
 
-        // 1.9+ PvP: ждём полного восстановления кулдауна атаки (100%)
         if (client.player.getAttackCooldownProgress(0.5F) < 1.0F) {
             extraDelayTicks = 0;
             return;
         }
 
-        // Дополнительная задержка для Шума 2 и 3 после заполнения шкалы
         if (extraDelayTicks < currentExtraDelay) {
             extraDelayTicks++;
             return;
@@ -159,7 +146,6 @@ public class FastModClient implements ClientModInitializer {
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
         if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit) return;
 
-        // Шум 3 (как человек): 22% шанс промахнуться
         if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && random.nextInt(100)  closestDist) continue;
 
             if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
