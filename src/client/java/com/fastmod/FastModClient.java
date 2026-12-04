@@ -7,8 +7,10 @@ import com.fastmod.module.AutoParkour;
 import com.fastmod.module.ElytraFly;
 import com.fastmod.render.KillAuraRenderer;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
@@ -36,6 +38,25 @@ public class FastModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Запуск Discord RPC
+        DiscordRpcManager.start();
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (client.isInSingleplayer()) {
+                DiscordRpcManager.updatePresence("В одиночном мире");
+            } else if (client.getCurrentServerEntry() != null) {
+                DiscordRpcManager.updatePresence("Играет на " + client.getCurrentServerEntry().name);
+            }
+        });
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            DiscordRpcManager.updatePresence("В главном меню");
+        });
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            DiscordRpcManager.stop();
+        });
+
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.fastmod.opengui",
                 InputUtil.Type.KEYSYM,
@@ -139,50 +160,7 @@ public class FastModClient implements ClientModInitializer {
         if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit) return;
 
         // Шум 3 (как человек): 22% шанс промахнуться
-        if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && random.nextInt(100) < 22) {
-            client.player.swingHand(Hand.MAIN_HAND);
-            resetDelay();
-            return;
-        }
-
-        // Удар по цели
-        client.interactionManager.attackEntity(client.player, target);
-        client.player.swingHand(Hand.MAIN_HAND);
-        resetDelay();
-    }
-
-    private void resetDelay() {
-        extraDelayTicks = 0;
-        if (ModConfig.noiseLevel == 1) {
-            currentExtraDelay = 0; // Бьёт ровно в момент 100% кулдауна
-        } else if (ModConfig.noiseLevel == 2) {
-            currentExtraDelay = random.nextInt(3); // +0..2 тика задержки
-        } else {
-            currentExtraDelay = 1 + random.nextInt(4); // +1..4 тика задержки
-        }
-    }
-
-    private LivingEntity findTarget(MinecraftClient client) {
-        if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
-            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive()) {
-                double dist = client.player.distanceTo(ModConfig.lockedTarget);
-                if (dist <= ModConfig.killAuraRange && (ModConfig.silentEnabled || isWithinFov(client, ModConfig.lockedTarget, ModConfig.killAuraFov))) {
-                    return ModConfig.lockedTarget;
-                }
-            }
-            return null;
-        }
-
-        LivingEntity closest = null;
-        double closestDist = ModConfig.killAuraRange;
-
-        for (Entity entity : client.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (living == client.player || !living.isAlive()) continue;
-            if (!matchesFilter(living)) continue;
-
-            double dist = client.player.distanceTo(living);
-            if (dist > closestDist) continue;
+        if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && random.nextInt(100)  closestDist) continue;
 
             if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
                 closest = living;
