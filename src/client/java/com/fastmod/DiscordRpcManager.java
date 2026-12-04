@@ -1,4 +1,4 @@
-package fastmod;
+package com.fastmod;
 
 import com.jagrosh.discordipc.IPCClient;
 import com.jagrosh.discordipc.IPCListener;
