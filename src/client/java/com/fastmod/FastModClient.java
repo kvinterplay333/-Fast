@@ -139,7 +139,8 @@ public class FastModClient implements ClientModInitializer {
         }
 
         boolean canCrit = !client.player.isOnGround()
-                && Float.compare(client.player.fallDistance, 0.0F) == 1
+                && Double.compare(client.player.fallDistance, 0.0) == 1
+
                 && !client.player.isClimbing()
                 && !client.player.isTouchingWater();
 
