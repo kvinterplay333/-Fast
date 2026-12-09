@@ -12,7 +12,9 @@ public class FastModScreen extends Screen {
     private boolean wasPageDownPressed = false;
 
     private boolean wasMouseDown = false;
-    private boolean waitingForBind = false;
+    private int waitingForBind = -1;
+    private int page = 0;
+    private boolean wasLeft, wasRight;
 
     public FastModScreen() {
         super(Text.literal("FastMod"));
@@ -41,15 +43,18 @@ public class FastModScreen extends Screen {
         wasPageDownPressed = isPageDown;
 
         // Ожидание нажатия клавиши для бинда KillAura
-        if (waitingForBind) {
+        if (waitingForBind >= 0) {
             for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
+                if (GLFW.glfwGetKeyName(key, 0) == null && key < GLFW.GLFW_KEY_ESCAPE) continue;
+                if (key == GLFW.GLFW_KEY_RIGHT_ALT || key == GLFW.GLFW_KEY_PAGE_DOWN) continue;
                 if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS) {
                     if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
-                        ModConfig.killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
+                        setBind(waitingForBind, GLFW.GLFW_KEY_UNKNOWN);
                     } else {
-                        ModConfig.killAuraKey = key;
+                        setBind(waitingForBind, key);
                     }
-                    waitingForBind = false;
+                    waitingForBind = -1;
+                    ModConfig.save();
                     break;
                 }
             }
@@ -61,6 +66,13 @@ public class FastModScreen extends Screen {
         int panelW = 210;
         int mainH = 140;
         int secretH = 310;
+        boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
+        boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
+        if (secretUnlocked && waitingForBind < 0) {
+            if (left && !wasLeft) page = (page + 2) % 3;
+            if (right && !wasRight) page = (page + 1) % 3;
+        }
+        wasLeft = left; wasRight = right;
 
         int mainX = secretUnlocked ? (this.width / 2) - panelW - 10 : (this.width - panelW) / 2;
         int mainY = (this.height - mainH) / 2;
@@ -87,9 +99,10 @@ public class FastModScreen extends Screen {
             int secX = (this.width / 2) + 10;
             int secY = (this.height - secretH) / 2;
 
-            drawGlassPanel(context, secX, secY, panelW, secretH, "Combat & Move");
+            drawGlassPanel(context, secX, secY, panelW, secretH, "← " + (page + 1) + "/3 →");
 
             int sy = secY + 28;
+            if (page == 0) {
             if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "KillAura", ModConfig.killAuraEnabled, mouseX, mouseY, justClicked)) {
                 ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
             }
@@ -138,9 +151,34 @@ public class FastModScreen extends Screen {
             ModConfig.elytraBoost = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Boost", "", 1, 50, ModConfig.elytraBoost, mouseX, mouseY, isMouseDown);
 
             sy += 22;
-            String keyName = waitingForBind ? "..." : getKeyName(ModConfig.killAuraKey);
-            if (drawButton(context, secX + 12, sy, panelW - 24, 18, "Бинд KA: [" + keyName + "]", mouseX, mouseY, justClicked)) {
-                waitingForBind = true;
+            } else if (page == 1) {
+                int[] keys = {ModConfig.fastUseKey, ModConfig.fastBreakKey, ModConfig.killAuraKey, ModConfig.autoParkourKey, ModConfig.elytraFlyKey};
+                String[] names = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly"};
+                for (int i = 0; i < keys.length; i++) {
+                    if (drawButton(context, secX+12, sy, panelW-24, 20, names[i]+": "+(waitingForBind == i ? "..." : getKeyName(keys[i])), mouseX, mouseY, justClicked)) waitingForBind = i;
+                    sy += 24;
+                }
+            } else {
+                if (drawButton(context,secX+12,sy,panelW-24,18,ModConfig.parkourSmart ? "Smart" : "Classic",mouseX,mouseY,justClicked)) ModConfig.parkourSmart = !ModConfig.parkourSmart;
+                sy += 22;
+                if (drawToggle(context,secX+12,sy,panelW-24,18,"Автоспринт",ModConfig.parkourSprint,mouseX,mouseY,justClicked)) ModConfig.parkourSprint = !ModConfig.parkourSprint;
+                sy += 22;
+                if (drawToggle(context,secX+12,sy,panelW-24,18,"Защита от падения",ModConfig.parkourFallProtection,mouseX,mouseY,justClicked)) ModConfig.parkourFallProtection = !ModConfig.parkourFallProtection;
+                sy += 22;
+                if (drawToggle(context,secX+12,sy,panelW-24,18,"Ожидание платформы",ModConfig.parkourWait,mouseX,mouseY,justClicked)) ModConfig.parkourWait = !ModConfig.parkourWait;
+                sy += 22;
+                if (drawToggle(context,secX+12,sy,panelW-24,18,"Исключать предыдущую",ModConfig.parkourExcludePrevious,mouseX,mouseY,justClicked)) ModConfig.parkourExcludePrevious = !ModConfig.parkourExcludePrevious;
+                sy += 22;
+                if (drawToggle(context,secX+12,sy,panelW-24,18,"Подсветка",ModConfig.parkourHighlight,mouseX,mouseY,justClicked)) ModConfig.parkourHighlight = !ModConfig.parkourHighlight;
+                sy += 22;
+                ModConfig.parkourRadius = drawSlider(context,secX+12,sy,panelW-24,18,"Радиус","",1,12,ModConfig.parkourRadius,mouseX,mouseY,isMouseDown);
+                sy += 22;
+                ModConfig.parkourDistance = drawSlider(context,secX+12,sy,panelW-24,18,"Дистанция","",1,5,ModConfig.parkourDistance,mouseX,mouseY,isMouseDown);
+                sy += 22;
+                ModConfig.parkourDrop = drawSlider(context,secX+12,sy,panelW-24,18,"Спуск","",0,1,ModConfig.parkourDrop,mouseX,mouseY,isMouseDown);
+                sy += 22;
+                ModConfig.parkourRotation = drawSlider(context,secX+12,sy,panelW-24,18,"Угол","",1,180,ModConfig.parkourRotation,mouseX,mouseY,isMouseDown);
+                sy += 22;
             }
         }
 
@@ -148,6 +186,22 @@ public class FastModScreen extends Screen {
         drawCursorCircle(context, mouseX, mouseY, 10, 0xCC9D4EDD);
 
         wasMouseDown = isMouseDown;
+    }
+
+    private void setBind(int index, int key) {
+        switch(index) {
+            case 0 -> ModConfig.fastUseKey = key;
+            case 1 -> ModConfig.fastBreakKey = key;
+            case 2 -> ModConfig.killAuraKey = key;
+            case 3 -> ModConfig.autoParkourKey = key;
+            case 4 -> ModConfig.elytraFlyKey = key;
+        }
+    }
+
+    @Override
+    public void removed() {
+        ModConfig.save();
+        super.removed();
     }
 
     private void drawGlassPanel(DrawContext ctx, int x, int y, int w, int h, String title) {
