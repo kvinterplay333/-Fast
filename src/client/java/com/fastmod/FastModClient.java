@@ -50,6 +50,11 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ModConfig.currentTarget = null;
+            ModConfig.lockedTarget = null;
+            ModConfig.lockExpireTime = 0;
+            extraDelayTicks = 0;
+            currentExtraDelay = 0;
             DiscordRpcManager.updatePresence("В главном меню");
         });
 
@@ -79,6 +84,11 @@ public class FastModClient implements ClientModInitializer {
             }
 
             if (client.player == null || client.world == null || client.interactionManager == null) return;
+            if (client.currentScreen != null) {
+                AutoParkour.tick(client);
+                ModConfig.currentTarget = null;
+                return;
+            }
 
             if (client.currentScreen == null && ModConfig.killAuraKey != GLFW.GLFW_KEY_UNKNOWN) {
                 boolean isPressed = GLFW.glfwGetKey(client.getWindow().getHandle(), ModConfig.killAuraKey) == GLFW.GLFW_PRESS;
