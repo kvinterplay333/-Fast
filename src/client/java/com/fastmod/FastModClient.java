@@ -32,7 +32,7 @@ public class FastModClient implements ClientModInitializer {
     private final Random random = new Random();
 
     private int extraDelayTicks = 0;
-    private int currentExtraDelay = 0;
+    private int currentExtraDelay = -1;
     private int renderTickCounter = 0;
     private final boolean[] bindPressed = new boolean[5];
 
@@ -55,7 +55,7 @@ public class FastModClient implements ClientModInitializer {
             ModConfig.lockedTarget = null;
             ModConfig.lockExpireTime = 0;
             extraDelayTicks = 0;
-            currentExtraDelay = 0;
+            currentExtraDelay = -1;
             DiscordRpcManager.updatePresence("В главном меню");
         });
 
@@ -149,11 +149,20 @@ public class FastModClient implements ClientModInitializer {
     private void handleKillAura(MinecraftClient client) {
         LivingEntity target = findTarget(client);
         ModConfig.currentTarget = target;
-        if (target == null) return;
+        if (target == null) { extraDelayTicks = 0; currentExtraDelay = -1; return; }
 
         if (Float.compare(client.player.getAttackCooldownProgress(0.5F), 1.0F) == -1) {
             extraDelayTicks = 0;
+            currentExtraDelay = -1;
             return;
+        }
+        if (currentExtraDelay < 0) {
+            currentExtraDelay = client.isInSingleplayer() && !(target instanceof PlayerEntity)
+                ? switch (ModConfig.noiseLevel) {
+                    case 2 -> random.nextInt(3);
+                    case 3 -> 2 + random.nextInt(4);
+                    default -> 0;
+                } : 0;
         }
 
         if (Integer.compare(extraDelayTicks, currentExtraDelay) == -1) {
@@ -170,12 +179,6 @@ public class FastModClient implements ClientModInitializer {
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
         if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit) return;
 
-        if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && Integer.compare(random.nextInt(100), 22) == -1) {
-            client.player.swingHand(Hand.MAIN_HAND);
-            resetDelay();
-            return;
-        }
-
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
         resetDelay();
@@ -183,13 +186,7 @@ public class FastModClient implements ClientModInitializer {
 
     private void resetDelay() {
         extraDelayTicks = 0;
-        if (ModConfig.noiseLevel == 1) {
-            currentExtraDelay = 0;
-        } else if (ModConfig.noiseLevel == 2) {
-            currentExtraDelay = random.nextInt(3);
-        } else {
-            currentExtraDelay = 1 + random.nextInt(4);
-        }
+        currentExtraDelay = -1;
     }
 
     private LivingEntity findTarget(MinecraftClient client) {
