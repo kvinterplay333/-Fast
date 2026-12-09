@@ -4,6 +4,42 @@ import net.minecraft.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
 
 public class ModConfig {
+    private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
+    private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("FastMod");
+    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "pvpMode", "targetFilter"};
+
+    public static void load() {
+        if (!java.nio.file.Files.isRegularFile(CONFIG)) return;
+        try (var reader = java.nio.file.Files.newBufferedReader(CONFIG)) {
+            var json = GSON.fromJson(reader, com.google.gson.JsonObject.class);
+            if (json == null) return;
+            for (String name : SETTINGS) {
+                if (!json.has(name) || json.get(name).isJsonNull()) continue;
+                try {
+                    var field = ModConfig.class.getField(name);
+                    field.set(null, GSON.fromJson(json.get(name), field.getType()));
+                } catch (Exception e) { LOGGER.warn("Invalid setting: " + name, e); }
+            }
+            fastUseDelay = Math.clamp(fastUseDelay, 0, 100);
+            fastBreakDelay = Math.clamp(fastBreakDelay, 0, 100);
+            killAuraFov = Math.clamp(killAuraFov, 1, 360);
+            noiseLevel = Math.clamp(noiseLevel, 1, 3);
+            elytraBoost = Math.clamp(elytraBoost, 1, 50);
+        } catch (Exception e) { LOGGER.warn("Cannot load FastMod config", e); }
+    }
+
+    public static void save() {
+        try {
+            var json = new com.google.gson.JsonObject();
+            for (String name : SETTINGS) json.add(name, GSON.toJsonTree(ModConfig.class.getField(name).get(null)));
+            java.nio.file.Files.createDirectories(CONFIG.getParent());
+            var temp = CONFIG.resolveSibling("fastmod.json.tmp");
+            java.nio.file.Files.writeString(temp, GSON.toJson(json));
+            java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) { LOGGER.warn("Cannot save FastMod config", e); }
+    }
+
     // --- Основное меню ---
     public static boolean fastUseEnabled = false;
     public static int fastUseDelay = 0; // 0 - 100
