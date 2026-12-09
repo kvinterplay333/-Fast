@@ -38,6 +38,7 @@ public class FastModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ModConfig.load();
         DiscordRpcManager.start();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -53,6 +54,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            ModConfig.save();
             DiscordRpcManager.stop();
         });
 
