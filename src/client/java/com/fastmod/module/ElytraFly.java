@@ -5,35 +5,15 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
 
 public class ElytraFly {
-
     public static void tick(MinecraftClient client) {
-        if (!ModConfig.elytraFlyEnabled || client.player == null) return;
+        if (!ModConfig.elytraFlyEnabled || client.player == null || client.currentScreen != null) return;
         if (!client.player.isGliding()) return;
-
-        // Обычный буст по горизонтали, когда смотришь вниз (pitch > 10°)
-        if (client.player.getPitch() > 10.0f) {
-            float yawRad = (float) Math.toRadians(client.player.getYaw());
-            double dirX = -Math.sin(yawRad);
-            double dirZ = Math.cos(yawRad);
-
-            Vec3d vel = client.player.getVelocity();
-
-            // Сила ускорения от ползунка Boost (1 - 50)
-            double boost = ModConfig.elytraBoost * 0.01;
-            double newX = vel.x + dirX * boost;
-            double newZ = vel.z + dirZ * boost;
-
-            // Ограничение максимальной горизонтальной скорости
-            double maxHorizSpeed = 1.0 + (ModConfig.elytraBoost * 0.1);
-            double horizSpeed = Math.hypot(newX, newZ);
-            if (horizSpeed > maxHorizSpeed) {
-                double scale = maxHorizSpeed / horizSpeed;
-                newX *= scale;
-                newZ *= scale;
-            }
-
-            // vel.y не трогаем — остаётся обычная физика элитр без флая
-            client.player.setVelocity(newX, vel.y, newZ);
-        }
+        double strength = Math.clamp(ModConfig.elytraBoost, 1, 50) / 50.0;
+        Vec3d look = client.player.getRotationVec(1.0f);
+        Vec3d velocity = client.player.getVelocity();
+        double speed = 1.5 + 3.0 * strength;
+        double blend = 0.18 + 0.32 * strength;
+        Vec3d next = velocity.multiply(1.0 - blend).add(look.multiply(speed * blend));
+        client.player.setVelocity(next.x, next.y, next.z);
     }
 }
