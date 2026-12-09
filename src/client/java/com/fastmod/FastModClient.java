@@ -34,7 +34,7 @@ public class FastModClient implements ClientModInitializer {
     private int extraDelayTicks = 0;
     private int currentExtraDelay = 0;
     private int renderTickCounter = 0;
-    private boolean wasBindPressed = false;
+    private final boolean[] bindPressed = new boolean[5];
 
     @Override
     public void onInitializeClient() {
@@ -50,6 +50,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            AutoParkour.release(client);
             ModConfig.currentTarget = null;
             ModConfig.lockedTarget = null;
             ModConfig.lockExpireTime = 0;
@@ -90,12 +91,22 @@ public class FastModClient implements ClientModInitializer {
                 return;
             }
 
-            if (client.currentScreen == null && ModConfig.killAuraKey != GLFW.GLFW_KEY_UNKNOWN) {
-                boolean isPressed = GLFW.glfwGetKey(client.getWindow().getHandle(), ModConfig.killAuraKey) == GLFW.GLFW_PRESS;
-                if (isPressed && !wasBindPressed) {
-                    ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
+            int[] keys = {ModConfig.fastUseKey, ModConfig.fastBreakKey, ModConfig.killAuraKey, ModConfig.autoParkourKey, ModConfig.elytraFlyKey};
+            for (int i = 0; i < keys.length; i++) {
+                int key = keys[i];
+                boolean pressed = key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST
+                    && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
+                if (pressed && !bindPressed[i]) {
+                    switch (i) {
+                        case 0 -> ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
+                        case 1 -> ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
+                        case 2 -> ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
+                        case 3 -> ModConfig.autoParkourEnabled = !ModConfig.autoParkourEnabled;
+                        case 4 -> ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
+                    }
+                    ModConfig.save();
                 }
-                wasBindPressed = isPressed;
+                bindPressed[i] = pressed;
             }
 
             if (ModConfig.lockedTarget != null &&
