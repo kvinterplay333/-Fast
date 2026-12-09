@@ -44,7 +44,7 @@ public class FastModScreen extends Screen {
         if (waitingForBind) {
             for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
                 if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS) {
-                    if (key == GLFW.GLFW_KEY_ESCAPE) {
+                    if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
                         ModConfig.killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
                     } else {
                         ModConfig.killAuraKey = key;
@@ -69,7 +69,7 @@ public class FastModScreen extends Screen {
         drawGlassPanel(context, mainX, mainY, panelW, mainH, "FastMod");
 
         int y = mainY + 28;
-        if (drawToggle(context, mainX + 12, y, panelW - 24, 20, "FastUse", ModConfig.fastUseEnabled, mouseX, mouseY, justClicked)) {
+        if (drawToggle(context, mainX + 12, y, panelW - 24, 20, "FastPlace", ModConfig.fastUseEnabled, mouseX, mouseY, justClicked)) {
             ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
         }
         y += 24;
