@@ -11,36 +11,58 @@ import java.util.UUID;
 
 public class DiscordRpcManager {
     private static final String APPLICATION_ID = "1578374365622304929";
-    private static RandomAccessFile pipe;
+    private static volatile RandomAccessFile pipe;
+    private static volatile boolean running;
+    private static volatile String desired = "В главном меню";
+    private static Thread worker;
     private static long startTimestamp;
     private static volatile boolean connected = false;
 
-    public static void start() {
+    public static synchronized void start() {
+        if (running) return;
+        if (!System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows")) return;
+        running = true;
         startTimestamp = System.currentTimeMillis() / 1000L;
-        new Thread(() -> {
-            for (int i = 0; i < 10; i++) {
-                try {
-                    pipe = new RandomAccessFile("\\\\.\\pipe\\discord-ipc-" + i, "rw");
-                    JsonObject handshake = new JsonObject();
-                    handshake.addProperty("v", 1);
-                    handshake.addProperty("client_id", APPLICATION_ID);
-
-                    sendPacket(0, handshake.toString());
-                    readPacket(); // Ждём ответ от Discord
-                    connected = true;
-                    updatePresence("В главном меню");
-                    break;
-                } catch (Exception ignored) {
-                    closeQuietly();
+        worker = new Thread(() -> {
+            String sent = null;
+            while (running) {
+                if (!connected) {
+                    for (int i = 0; i < 10 && running; i++) {
+                        try {
+                            pipe = new RandomAccessFile("\\\\.\\pipe\\discord-ipc-" + i, "rw");
+                            JsonObject handshake = new JsonObject();
+                            handshake.addProperty("v", 1);
+                            handshake.addProperty("client_id", APPLICATION_ID);
+                            sendPacket(0, handshake.toString());
+                            readPacket();
+                            connected = running;
+                            sent = null;
+                            break;
+                        } catch (Exception e) { closeQuietly(); }
+                    }
                 }
+                if (connected && !desired.equals(sent)) {
+                    String next = desired;
+                    sendPresence(next);
+                    if (connected) sent = next;
+                }
+                try { Thread.sleep(connected ? 500 : 5000); }
+                catch (InterruptedException e) { break; }
             }
-        }, "FastMod-RPC").start();
+            closeQuietly();
+        }, "FastMod-RPC");
+        worker.setDaemon(true);
+        worker.start();
     }
 
-    public static synchronized void updatePresence(String details) {
+    public static void updatePresence(String details) {
+        desired = details;
+    }
+
+    private static void sendPresence(String details) {
         if (!connected || pipe == null) return;
         try {
-            String username = MinecraftClient.getInstance().getSession().getUsername();
+            
 
             JsonObject timestamps = new JsonObject();
             timestamps.addProperty("start", startTimestamp);
@@ -51,7 +73,7 @@ public class DiscordRpcManager {
 
             JsonObject activity = new JsonObject();
             activity.addProperty("details", details);
-            activity.addProperty("state", "Version: 1.21.11 | User: " + username);
+            activity.addProperty("state", "Minecraft 1.21.11");
             activity.add("timestamps", timestamps);
             activity.add("assets", assets);
 
@@ -72,8 +94,9 @@ public class DiscordRpcManager {
     }
 
     public static synchronized void stop() {
+        running = false;
         connected = false;
-        closeQuietly();
+        if (worker != null) worker.interrupt();
     }
 
     private static void sendPacket(int opcode, String json) throws Exception {
