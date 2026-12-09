@@ -7,7 +7,7 @@ public class ModConfig {
     private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("FastMod");
-    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "pvpMode", "targetFilter"};
+    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation"};
 
     public static void load() {
         if (!java.nio.file.Files.isRegularFile(CONFIG)) return;
@@ -56,6 +56,17 @@ public class ModConfig {
     public static boolean visualsEnabled = true;
     public static boolean targetEspEnabled = true;
     public static boolean autoParkourEnabled = false;
+    public static boolean parkourSmart = true;
+    public static boolean parkourSprint = true;
+    public static boolean parkourFallProtection = true;
+    public static boolean parkourWait = true;
+    public static boolean parkourExcludePrevious = true;
+    public static boolean parkourHighlight = true;
+    public static int parkourRadius = 12;
+    public static int parkourDistance = 5;
+    public static int parkourDrop = 1;
+    public static double parkourRise = 1.5;
+    public static int parkourRotation = 180;
     public static boolean elytraFlyEnabled = false;
     public static int elytraBoost = 10; // 1 - 50
 
