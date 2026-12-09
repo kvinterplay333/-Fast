@@ -2,42 +2,61 @@ package com.fastmod.module;
 
 import com.fastmod.ModConfig;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.math.BlockPos;
 
 public class AutoParkour {
+    private static boolean ownsForward;
 
-    public static void tick(MinecraftClient client) {
-        if (!ModConfig.autoParkourEnabled || client.player == null || client.world == null) return;
-        if (client.currentScreen != null) return; // Не бежать при открытом меню
+    public static void release(MinecraftClient client) {
+        if (!ownsForward) return;
+        var key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(client.options.forwardKey);
+        boolean physical = key.getCategory() == InputUtil.Type.KEYSYM
+            && org.lwjgl.glfw.GLFW.glfwGetKey(client.getWindow().getHandle(), key.getCode()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        client.options.forwardKey.setPressed(physical);
+        ownsForward = false;
+    }
 
-        // Автоматический бег вперёд
-        client.options.forwardKey.setPressed(true);
-        client.player.setSprinting(true);
+    private static boolean clear(MinecraftClient c, BlockPos p) {
+        return c.world.getBlockState(p).getCollisionShape(c.world, p).isEmpty();
+    }
 
-        if (!client.player.isOnGround()) return;
+    private static boolean landing(MinecraftClient c, BlockPos p) {
+        return !clear(c, p.down()) && clear(c, p) && clear(c, p.up())
+            && c.world.getFluidState(p).isEmpty();
+    }
 
-        // Вектор направления взгляда по горизонтали
-        float yawRad = (float) Math.toRadians(client.player.getYaw());
-        double dirX = -Math.sin(yawRad);
-        double dirZ = Math.cos(yawRad);
-
-        double px = client.player.getX();
-        double py = client.player.getY();
-        double pz = client.player.getZ();
-
-        // Проверка блока прямо перед ногами (препятствие высотой 1 блок)
-        BlockPos frontFeet = BlockPos.ofFloored(px + dirX * 0.85, py, pz + dirZ * 0.85);
-        BlockPos frontHead = frontFeet.up();
-        boolean hasObstacle = !client.world.getBlockState(frontFeet).isAir()
-                && client.world.getBlockState(frontHead).isAir();
-
-        // Проверка обрыва (воздух под ногами впереди на 0.6 блока)
-        BlockPos frontBelow = BlockPos.ofFloored(px + dirX * 0.6, py - 0.5, pz + dirZ * 0.6);
-        boolean isEdge = client.world.getBlockState(frontBelow).isAir();
-
-        // Прыгаем, если впереди препятствие или край блока (обрыв)
-        if (hasObstacle || isEdge) {
-            client.player.jump();
+    public static void tick(MinecraftClient c) {
+        if (!ModConfig.autoParkourEnabled || c.player == null || c.world == null
+                || c.currentScreen != null || c.player.isTouchingWater() || c.player.isClimbing()) {
+            release(c);
+            return;
         }
+        var p = c.player;
+        double yaw = Math.toRadians(p.getYaw());
+        double dx = -Math.sin(yaw), dz = Math.cos(yaw);
+        if (p.isOnGround()) {
+            BlockPos front = BlockPos.ofFloored(p.getX()+dx*.8,p.getY()+.1,p.getZ()+dz*.8);
+            boolean obstacle = !clear(c,front);
+            boolean edge = clear(c,front.down());
+            if (obstacle || edge) {
+                boolean safe = false;
+                for (double d = 1; d <= 3.5; d += .5) {
+                    BlockPos base = BlockPos.ofFloored(p.getX()+dx*d,p.getY()+.1,p.getZ()+dz*d);
+                    if (landing(c,base) || landing(c,base.up()) || landing(c,base.down())) {
+                        safe = true;
+                        break;
+                    }
+                }
+                if (!safe || !clear(c,p.getBlockPos().up(2))) {
+                    release(c);
+                    return;
+                }
+                p.jump();
+            }
+        }
+        c.options.forwardKey.setPressed(true);
+        ownsForward = true;
+        p.setSprinting(true);
     }
 }
