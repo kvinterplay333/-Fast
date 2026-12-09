@@ -69,7 +69,7 @@ public class AutoParkour {
             if (selected != null) {
                 p.setYaw((float)Math.toDegrees(Math.atan2(p.getX()-selected.getX()-.5, selected.getZ()+.5-p.getZ())));
                 if (ModConfig.parkourHighlight && c.world.getTime() % 5 == 0)
-                    c.world.addParticleClient(net.minecraft.particle.ParticleTypes.END_ROD, selected.getX()+.5,selected.getY()+.1,selected.getZ()+.5,0,0,0);
+                    c.particleManager.addParticle(net.minecraft.particle.ParticleTypes.END_ROD, selected.getX()+.5,selected.getY()+.1,selected.getZ()+.5,0,0,0);
             }
         }
         double yaw = Math.toRadians(p.getYaw());
