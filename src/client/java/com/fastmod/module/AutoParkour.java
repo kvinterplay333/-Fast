@@ -7,6 +7,8 @@ import net.minecraft.util.math.BlockPos;
 
 public class AutoParkour {
     private static boolean ownsForward;
+    private static BlockPos previous;
+    private static BlockPos selected;
 
     public static void release(MinecraftClient client) {
         if (!ownsForward) return;
@@ -33,6 +35,43 @@ public class AutoParkour {
             return;
         }
         var p = c.player;
+        if (ModConfig.parkourSmart && p.isOnGround()) {
+            BlockPos origin = p.getBlockPos();
+            if (selected != null && origin.equals(selected)) {
+                previous = selected;
+                selected = null;
+            }
+            if (selected == null || !landing(c, selected)) {
+                double best = Double.POSITIVE_INFINITY;
+                selected = null;
+                int radius = Math.clamp(ModConfig.parkourRadius, 1, 12);
+                for (int x = -radius; x <= radius; x++) {
+                    for (int z = -radius; z <= radius; z++) {
+                        double distance = Math.hypot(x, z);
+                        if (distance < 1 || distance > Math.min(5, ModConfig.parkourDistance)) continue;
+                        float yawTo = (float)Math.toDegrees(Math.atan2(-x, z));
+                        float angle = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yawTo - p.getYaw()));
+                        if (angle > ModConfig.parkourRotation / 2f) continue;
+                        for (int y = -Math.clamp(ModConfig.parkourDrop,0,1); y <= Math.min(1, ModConfig.parkourRise); y++) {
+                            BlockPos candidate = origin.add(x,y,z);
+                            if (ModConfig.parkourExcludePrevious && candidate.equals(previous)) continue;
+                            if (!landing(c,candidate)) continue;
+                            double score = distance + angle / 45.0 + Math.abs(y)*.5;
+                            if (score < best) { best = score; selected = candidate; }
+                        }
+                    }
+                }
+            }
+            if (selected == null && (ModConfig.parkourWait || ModConfig.parkourFallProtection)) {
+                release(c);
+                return;
+            }
+            if (selected != null) {
+                p.setYaw((float)Math.toDegrees(Math.atan2(p.getX()-selected.getX()-.5, selected.getZ()+.5-p.getZ())));
+                if (ModConfig.parkourHighlight && c.world.getTime() % 5 == 0)
+                    c.world.addParticleClient(net.minecraft.particle.ParticleTypes.END_ROD, selected.getX()+.5,selected.getY()+.1,selected.getZ()+.5,0,0,0);
+            }
+        }
         double yaw = Math.toRadians(p.getYaw());
         double dx = -Math.sin(yaw), dz = Math.cos(yaw);
         if (p.isOnGround()) {
@@ -48,7 +87,7 @@ public class AutoParkour {
                         break;
                     }
                 }
-                if (!safe || !clear(c,p.getBlockPos().up(2))) {
+                if ((!safe && ModConfig.parkourFallProtection) || !clear(c,p.getBlockPos().up(2))) {
                     release(c);
                     return;
                 }
@@ -57,6 +96,6 @@ public class AutoParkour {
         }
         c.options.forwardKey.setPressed(true);
         ownsForward = true;
-        p.setSprinting(true);
+        if (ModConfig.parkourSprint) p.setSprinting(true);
     }
 }
