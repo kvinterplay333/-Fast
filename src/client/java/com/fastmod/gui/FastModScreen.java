@@ -63,21 +63,23 @@ public class FastModScreen extends Screen {
         boolean isMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean justClicked = isMouseDown && !wasMouseDown;
 
-        int panelW = 210;
+        int panelW = Math.min(210, Math.max(100, this.width - 20));
         int mainH = 140;
-        int secretH = 310;
+        int secretH = 290;
+        boolean compact = this.width < 450;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
         if (secretUnlocked && waitingForBind < 0) {
-            if (left && !wasLeft) page = (page + 2) % 3;
-            if (right && !wasRight) page = (page + 1) % 3;
+            if (left && !wasLeft) page = (page + 3) % 4;
+            if (right && !wasRight) page = (page + 1) % 4;
         }
         wasLeft = left; wasRight = right;
 
-        int mainX = secretUnlocked ? (this.width / 2) - panelW - 10 : (this.width - panelW) / 2;
+        int mainX = secretUnlocked && !compact ? (this.width / 2) - panelW - 10 : (this.width - panelW) / 2;
         int mainY = (this.height - mainH) / 2;
 
         // --- ОСНОВНАЯ ПАНЕЛЬ (FastUse & FastBreak) ---
+        if (!secretUnlocked || !compact) {
         drawGlassPanel(context, mainX, mainY, panelW, mainH, "FastMod");
 
         int y = mainY + 28;
@@ -94,12 +96,13 @@ public class FastModScreen extends Screen {
         y += 24;
         ModConfig.fastBreakDelay = drawSlider(context, mainX + 12, y, panelW - 24, 18, "Задержка", " т.", 0, 100, ModConfig.fastBreakDelay, mouseX, mouseY, isMouseDown);
 
+        }
         // --- СКРЫТАЯ ПАНЕЛЬ (открывается по 3x PageDown) ---
         if (secretUnlocked) {
-            int secX = (this.width / 2) + 10;
-            int secY = (this.height - secretH) / 2;
+            int secX = compact ? (this.width-panelW)/2 : (this.width / 2) + 10;
+            int secY = Math.max(0, (this.height - secretH) / 2);
 
-            drawGlassPanel(context, secX, secY, panelW, secretH, "← " + (page + 1) + "/3 →");
+            drawGlassPanel(context, secX, secY, panelW, secretH, "← " + (page + 1) + "/4 →");
 
             int sy = secY + 28;
             if (page == 0) {
@@ -158,7 +161,7 @@ public class FastModScreen extends Screen {
                     if (drawButton(context, secX+12, sy, panelW-24, 20, names[i]+": "+(waitingForBind == i ? "..." : getKeyName(keys[i])), mouseX, mouseY, justClicked)) waitingForBind = i;
                     sy += 24;
                 }
-            } else {
+            } else if (page == 2) {
                 if (drawButton(context,secX+12,sy,panelW-24,18,ModConfig.parkourSmart ? "Smart" : "Classic",mouseX,mouseY,justClicked)) ModConfig.parkourSmart = !ModConfig.parkourSmart;
                 sy += 22;
                 if (drawToggle(context,secX+12,sy,panelW-24,18,"Автоспринт",ModConfig.parkourSprint,mouseX,mouseY,justClicked)) ModConfig.parkourSprint = !ModConfig.parkourSprint;
@@ -179,6 +182,9 @@ public class FastModScreen extends Screen {
                 sy += 22;
                 ModConfig.parkourRotation = drawSlider(context,secX+12,sy,panelW-24,18,"Угол","",1,180,ModConfig.parkourRotation,mouseX,mouseY,isMouseDown);
                 sy += 22;
+            } else {
+                int rise = drawSlider(context,secX+12,sy,panelW-24,18,"Подъём × 0.5","",0,3,(int)Math.round(ModConfig.parkourRise*2),mouseX,mouseY,isMouseDown);
+                ModConfig.parkourRise = rise / 2.0;
             }
         }
 
