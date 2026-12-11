@@ -31,6 +31,69 @@ public class FastModClient implements ClientModInitializer {
     private static KeyBinding openGuiKey;
     private final Random random = new Random();
 
+    private final java.util.Set<Integer> macroPressed = new java.util.HashSet<>();
+
+    private static void feedback(String message) {
+        var player = MinecraftClient.getInstance().player;
+        if (player != null) player.sendMessage(net.minecraft.text.Text.literal("[Fast] " + message), false);
+    }
+
+    private static int parseKey(String name) {
+        String key = name.toUpperCase(java.util.Locale.ROOT);
+        if (key.equals("NONE")) return GLFW.GLFW_KEY_UNKNOWN;
+        try {
+            int code = GLFW.class.getField("GLFW_KEY_" + key).getInt(null);
+            if (code < GLFW.GLFW_KEY_SPACE || code > GLFW.GLFW_KEY_LAST || code == GLFW.GLFW_KEY_RIGHT_ALT || code == GLFW.GLFW_KEY_PAGE_DOWN)
+                return -2;
+            return code;
+        } catch (ReflectiveOperationException e) { return -2; }
+    }
+
+    private boolean handleLocalCommand(String message) {
+        String[] parts = message.trim().split("\\s+", 2);
+        String action = parts[0].toLowerCase(java.util.Locale.ROOT);
+        if (action.equals(".help")) {
+            feedback(".bind <FastPlace|FastBreak> <key|none>");
+            feedback(".macro </command> <key>  |  .macro none <key>");
+            return true;
+        }
+        if (!action.equals(".bind") && !action.equals(".macro")) return false;
+        String args = parts.length == 2 ? parts[1].trim() : "";
+        int split = args.lastIndexOf(' ');
+        if (split < 1) { feedback("Usage: " + action + " <module/command> <key>"); return true; }
+        String value = args.substring(0, split).trim();
+        int key = parseKey(args.substring(split + 1));
+        if (key == -2) { feedback("Unknown or reserved key"); return true; }
+        if (action.equals(".bind")) {
+            switch (value.toLowerCase(java.util.Locale.ROOT)) {
+                case "fastplace" -> ModConfig.fastUseKey = key;
+                case "fastbreak", "fastbreake" -> ModConfig.fastBreakKey = key;
+                default -> { feedback("Available modules: FastPlace, FastBreak"); return true; }
+            }
+        } else {
+            if (key < 0) { feedback("Specify a valid macro key"); return true; }
+            if (value.equalsIgnoreCase("none")) ModConfig.macros.remove(key);
+            else if (value.startsWith("/") && value.length() > 1) ModConfig.macros.put(key, value.substring(1));
+            else { feedback("Macro must start with /"); return true; }
+            macroPressed.add(key);
+        }
+        ModConfig.save();
+        feedback("Saved: " + value + " " + args.substring(split + 1));
+        return true;
+    }
+
+    private void tickMacros(MinecraftClient client) {
+        macroPressed.retainAll(ModConfig.macros.keySet());
+        for (var entry : ModConfig.macros.entrySet()) {
+            int key = entry.getKey();
+            if (key < GLFW.GLFW_KEY_SPACE || key > GLFW.GLFW_KEY_LAST) continue;
+            boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
+            if (!down) macroPressed.remove(key);
+            else if (macroPressed.add(key) && client.currentScreen == null && client.getNetworkHandler() != null)
+                client.getNetworkHandler().sendChatCommand(entry.getValue());
+        }
+    }
+
     private int extraDelayTicks = 0;
     private int currentExtraDelay = -1;
     private int renderTickCounter = 0;
@@ -40,6 +103,7 @@ public class FastModClient implements ClientModInitializer {
     public void onInitializeClient() {
         ModConfig.load();
         DiscordRpcManager.start();
+        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             if (client.isInSingleplayer()) {
@@ -85,6 +149,7 @@ public class FastModClient implements ClientModInitializer {
             }
 
             if (client.player == null || client.world == null || client.interactionManager == null) return;
+            tickMacros(client);
             if (client.currentScreen != null) {
                 AutoParkour.tick(client);
                 ModConfig.currentTarget = null;
