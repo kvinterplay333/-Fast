@@ -7,7 +7,7 @@ public class ModConfig {
     private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("FastMod");
-    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation"};
+    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation", "macros"};
 
     public static void load() {
         if (!java.nio.file.Files.isRegularFile(CONFIG)) return;
@@ -18,7 +18,7 @@ public class ModConfig {
                 if (!json.has(name) || json.get(name).isJsonNull()) continue;
                 try {
                     var field = ModConfig.class.getField(name);
-                    field.set(null, GSON.fromJson(json.get(name), field.getType()));
+                    field.set(null, GSON.fromJson(json.get(name), field.getGenericType()));
                 } catch (Exception e) { LOGGER.warn("Invalid setting: " + name, e); }
             }
             fastUseDelay = Math.clamp(fastUseDelay, 0, 100);
@@ -41,6 +41,7 @@ public class ModConfig {
     }
 
     // --- Основное меню ---
+    public static java.util.Map<Integer, String> macros = new java.util.HashMap<>();
     public static boolean fastUseEnabled = false;
     public static int fastUseDelay = 0; // 0 - 100
 
