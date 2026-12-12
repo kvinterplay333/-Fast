@@ -102,7 +102,7 @@ public class FastModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModConfig.load();
-        DiscordRpcManager.start();
+        if (ModConfig.discordRpcEnabled) DiscordRpcManager.start();
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -196,6 +196,18 @@ public class FastModClient implements ClientModInitializer {
 
             AutoParkour.tick(client);
             ElytraFly.tick(client);
+            if (ModConfig.chinaHatEnabled && !client.options.getPerspective().isFirstPerson() && client.world.getTime()%3==0) {
+                var p = client.player;
+                double top = p.getY()+p.getHeight()+.28;
+                for (int ring=1;ring<=4;ring++) {
+                    double r=ring*.16;
+                    for(int i=0;i<ring*8;i++) {
+                        double angle=2*Math.PI*i/(ring*8);
+                        client.particleManager.addParticle(net.minecraft.particle.ParticleTypes.WITCH,
+                            p.getX()+Math.cos(angle)*r,top-ring*.065,p.getZ()+Math.sin(angle)*r,0,0,0);
+                    }
+                }
+            }
 
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
