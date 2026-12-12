@@ -7,7 +7,7 @@ public class ModConfig {
     private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("FastMod");
-    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation", "macros", "discordRpcEnabled", "chinaHatEnabled"};
+    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation", "macros", "discordRpcEnabled", "chinaHatEnabled", "elytraMode"};
 
     public static void load() {
         if (!java.nio.file.Files.isRegularFile(CONFIG)) return;
@@ -71,6 +71,10 @@ public class ModConfig {
     public static double parkourRise = 1.5;
     public static int parkourRotation = 180;
     public static boolean elytraFlyEnabled = false;
+    public enum ElytraMode { Boost, Fly, RocketBoost;
+        public ElytraMode next() { return values()[(ordinal()+1)%values().length]; }
+    }
+    public static ElytraMode elytraMode = ElytraMode.Boost;
     public static int elytraBoost = 10; // 1 - 50
 
     // Бинд KillAura (по умолчанию R)
