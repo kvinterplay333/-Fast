@@ -64,7 +64,7 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(210, Math.max(100, this.width - 20));
-        int mainH = 140;
+        int mainH = 166;
         int secretH = 290;
         boolean compact = this.width < 450;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
@@ -96,6 +96,8 @@ public class FastModScreen extends Screen {
         y += 24;
         ModConfig.fastBreakDelay = drawSlider(context, mainX + 12, y, panelW - 24, 18, "Задержка", " т.", 0, 100, ModConfig.fastBreakDelay, mouseX, mouseY, isMouseDown);
 
+        y += 24;
+        if (drawToggle(context, mainX+12,y,panelW-24,20,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
         }
         // --- СКРЫТАЯ ПАНЕЛЬ (открывается по 3x PageDown) ---
         if (secretUnlocked) {
@@ -154,6 +156,11 @@ public class FastModScreen extends Screen {
             ModConfig.elytraBoost = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Boost", "", 1, 50, ModConfig.elytraBoost, mouseX, mouseY, isMouseDown);
 
             sy += 22;
+            if (drawToggle(context,secX+12,sy,panelW-24,18,"DiscordRPC",ModConfig.discordRpcEnabled,mouseX,mouseY,justClicked)) {
+                ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled;
+                if (ModConfig.discordRpcEnabled) com.fastmod.DiscordRpcManager.start(); else com.fastmod.DiscordRpcManager.stop();
+                ModConfig.save();
+            }
             } else if (page == 1) {
                 int[] keys = {ModConfig.fastUseKey, ModConfig.fastBreakKey, ModConfig.killAuraKey, ModConfig.autoParkourKey, ModConfig.elytraFlyKey};
                 String[] names = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly"};
