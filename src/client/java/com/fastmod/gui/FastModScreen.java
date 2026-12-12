@@ -64,7 +64,7 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(210, Math.max(100, this.width - 20));
-        int mainH = 166;
+        int mainH = 190;
         int secretH = 312;
         boolean compact = this.width < 450;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
@@ -98,6 +98,8 @@ public class FastModScreen extends Screen {
 
         y += 24;
         if (drawToggle(context, mainX+12,y,panelW-24,20,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
+        y += 24;
+        ModConfig.saturation = drawSlider(context,mainX+12,y,panelW-24,18,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
         }
         // --- СКРЫТАЯ ПАНЕЛЬ (открывается по 3x PageDown) ---
         if (secretUnlocked) {
