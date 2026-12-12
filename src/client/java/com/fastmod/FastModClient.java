@@ -242,7 +242,8 @@ public class FastModClient implements ClientModInitializer {
                 && !client.player.isTouchingWater();
 
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
-        if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit) return;
+        if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit
+                && !(client.isInSingleplayer() && !(target instanceof PlayerEntity))) return;
 
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
@@ -273,7 +274,9 @@ public class FastModClient implements ClientModInitializer {
             if (living == client.player || !living.isAlive()) continue;
             if (!matchesFilter(living)) continue;
 
-            double dist = client.player.distanceTo(living);
+            double dist = client.isInSingleplayer() && !(living instanceof PlayerEntity)
+                    ? Math.sqrt(living.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
+                    : client.player.distanceTo(living);
             if (Double.compare(dist, closestDist) == 1) continue;
 
             if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
