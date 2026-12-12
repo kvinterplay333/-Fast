@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftClientAccessor",
-    "ClientPlayerInteractionManagerAccessor"
+    "ClientPlayerInteractionManagerAccessor",
+    "GameRendererSaturationMixin"
   ],
   "injectors": {
     "defaultRequire": 1
