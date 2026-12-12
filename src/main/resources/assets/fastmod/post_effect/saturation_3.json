@@ -16,7 +16,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "minecraft:post/blit",
+      "fragment_shader": "fastmod:post/saturation_copy",
       "inputs": [
         {
           "sampler_name": "In",
