@@ -65,7 +65,7 @@ public class FastModScreen extends Screen {
 
         int panelW = Math.min(210, Math.max(100, this.width - 20));
         int mainH = 166;
-        int secretH = 290;
+        int secretH = 312;
         boolean compact = this.width < 450;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
@@ -152,6 +152,8 @@ public class FastModScreen extends Screen {
                 ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
             }
 
+            sy += 22;
+            if (drawButton(context,secX+12,sy,panelW-24,18,"Mode: "+ModConfig.elytraMode,mouseX,mouseY,justClicked)) ModConfig.elytraMode=ModConfig.elytraMode.next();
             sy += 22;
             ModConfig.elytraBoost = drawSlider(context, secX + 12, sy, panelW - 24, 18, "Boost", "", 1, 50, ModConfig.elytraBoost, mouseX, mouseY, isMouseDown);
 
