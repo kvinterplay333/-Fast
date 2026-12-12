@@ -1,0 +1,29 @@
+package com.fastmod.mixin;
+import com.fastmod.ModConfig;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(GameRenderer.class)
+public abstract class GameRendererSaturationMixin {
+    @Shadow private Identifier postProcessorId;
+    @Shadow private boolean postProcessorEnabled;
+    @Inject(method="render", at=@At("HEAD"))
+    private void fastmod$saturation(CallbackInfo ci) {
+        boolean own=postProcessorId!=null && postProcessorId.getNamespace().equals("fastmod") && postProcessorId.getPath().startsWith("saturation_");
+        int level=ModConfig.saturation;
+        if (MinecraftClient.getInstance().world==null || level==1) {
+            if(own) postProcessorId=null;
+            return;
+        }
+        if(postProcessorId==null || own) {
+            postProcessorId=Identifier.of("fastmod","saturation_"+level);
+            postProcessorEnabled=true;
+        }
+    }
+}
