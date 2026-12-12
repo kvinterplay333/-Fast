@@ -17,7 +17,7 @@ public class ElytraFly {
         boolean use=client.options.useKey.isPressed();
         boolean rocket=player==p && use && (main<mainCount || off<offCount || (!useDown && p.getAbilities().creativeMode && (main>0||off>0)));
         player=p;mainCount=main;offCount=off;useDown=use;
-        if (!ModConfig.elytraFlyEnabled || client.currentScreen != null || !p.isGliding() || !client.isInSingleplayer()) return;
+        if (!ModConfig.elytraFlyEnabled || client.currentScreen != null || !p.isGliding()) return;
         double strength=Math.clamp(ModConfig.elytraBoost,1,50)/50.0;
         Vec3d look=p.getRotationVec(1.0f), velocity=p.getVelocity(), next;
         switch(ModConfig.elytraMode) {
