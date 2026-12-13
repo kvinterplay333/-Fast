@@ -16,6 +16,7 @@ public class FastModScreen extends Screen {
     private int page = 0;
     private boolean wasLeft, wasRight;
     private boolean visualsTab;
+    private int visualPage;
     private final long openedAt = System.nanoTime();
     private static final int ACCENT = 0xFFA879F3;
 
@@ -69,14 +70,14 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab && secretUnlocked ? 162 : 150;
+        int mainH = visualsTab ? (visualPage == 1 ? 184 : secretUnlocked ? 162 : 150) : 150;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
         if (secretUnlocked && !visualsTab && waitingForBind < 0) {
-            if (left && !wasLeft) page = (page + 3) % 4;
-            if (right && !wasRight) page = (page + 1) % 4;
+            if (left && !wasLeft) page = (page + 4) % 5;
+            if (right && !wasRight) page = (page + 1) % 5;
         }
         wasLeft = left; wasRight = right;
 
@@ -100,19 +101,31 @@ public class FastModScreen extends Screen {
         }
 
         if (visualsTab) {
-            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals");
-            int y = mainY + 32;
-            if (drawToggle(context, mainX+12,y,panelW-24,24,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked))
-                ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
-            y += 30;
-            ModConfig.saturation = drawSlider(context,mainX+12,y,panelW-24,24,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
-            if (secretUnlocked) {
-                y += 30;
-                if (drawToggle(context,mainX+12,y,panelW-24,24,"FOV Circle",ModConfig.visualsEnabled,mouseX,mouseY,justClicked))
-                    ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
-                y += 28;
-                if (drawToggle(context,mainX+12,y,panelW-24,24,"TargetESP",ModConfig.targetEspEnabled,mouseX,mouseY,justClicked))
-                    ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
+            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals  "+(visualPage+1)+"/2");
+            if(drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
+            if(drawButton(context,mainX+panelW-28,mainY+6,20,16,">",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
+            int y = mainY+32;
+            if(visualPage==0) {
+                if(drawToggle(context,mainX+12,y,panelW-24,24,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled=!ModConfig.chinaHatEnabled;
+                y+=30;
+                ModConfig.saturation=drawSlider(context,mainX+12,y,panelW-24,24,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
+                if(secretUnlocked) {
+                    y+=30;
+                    if(drawToggle(context,mainX+12,y,panelW-24,24,"FOV Circle",ModConfig.visualsEnabled,mouseX,mouseY,justClicked)) ModConfig.visualsEnabled=!ModConfig.visualsEnabled;
+                    y+=28;
+                    if(drawToggle(context,mainX+12,y,panelW-24,24,"TargetESP",ModConfig.targetEspEnabled,mouseX,mouseY,justClicked)) ModConfig.targetEspEnabled=!ModConfig.targetEspEnabled;
+                }
+            } else {
+                if(drawToggle(context,mainX+12,y,panelW-24,22,"JumpCircles",ModConfig.jumpCirclesEnabled,mouseX,mouseY,justClicked)) ModConfig.jumpCirclesEnabled=!ModConfig.jumpCirclesEnabled;
+                y+=26;
+                if(drawToggle(context,mainX+12,y,panelW-24,22,"AttackEffects",ModConfig.attackEffectsEnabled,mouseX,mouseY,justClicked)) ModConfig.attackEffectsEnabled=!ModConfig.attackEffectsEnabled;
+                y+=26;
+                String[] effects={"Plasma","Sparks","Wave","Slash"};
+                if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%4;
+                y+=24;
+                if(drawToggle(context,mainX+12,y,panelW-24,22,"Zoom (C)",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
+                y+=26;
+                ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,20,"Zoom FOV","°",10,70,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
             }
         } else if (!secretUnlocked || !compact) {
             drawGlassPanel(context, mainX, mainY, panelW, mainH, "Main");
@@ -131,9 +144,9 @@ public class FastModScreen extends Screen {
         if (secretUnlocked && !visualsTab) {
             int secX = compact ? (this.width-panelW)/2 : this.width/2+8;
             int secY = Math.max(compact ? 32 : 4, (this.height-secretH)/2);
-            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/4");
-            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+3)%4;
-            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%4;
+            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/5");
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+4)%5;
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%5;
 
             int sy = secY + 28;
             if (page == 0) {
@@ -210,9 +223,18 @@ public class FastModScreen extends Screen {
                 sy += 22;
                 ModConfig.parkourRotation = drawSlider(context,secX+12,sy,panelW-24,18,"Угол","",1,180,ModConfig.parkourRotation,mouseX,mouseY,isMouseDown);
                 sy += 22;
-            } else {
+            } else if (page == 3) {
                 int rise = drawSlider(context,secX+12,sy,panelW-24,18,"Подъём × 0.5","",0,3,(int)Math.round(ModConfig.parkourRise*2),mouseX,mouseY,isMouseDown);
                 ModConfig.parkourRise = rise / 2.0;
+            } else {
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"AimAssist (PvE)",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
+                sy+=26;
+                ModConfig.aimRange=drawSlider(context,secX+12,sy,panelW-24,20,"Range","",1,6,ModConfig.aimRange,mouseX,mouseY,isMouseDown);
+                sy+=24;
+                ModConfig.aimFov=drawSlider(context,secX+12,sy,panelW-24,20,"FOV","°",20,180,ModConfig.aimFov,mouseX,mouseY,isMouseDown);
+                sy+=24;
+                ModConfig.aimSpeed=drawSlider(context,secX+12,sy,panelW-24,20,"Speed","",1,15,ModConfig.aimSpeed,mouseX,mouseY,isMouseDown);
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Hold attack to aim at mobs"),secX+panelW/2,sy+28,0xFFCFC5DF);
             }
         }
 
