@@ -234,6 +234,8 @@ public class FastModScreen extends Screen {
                 ModConfig.aimFov=drawSlider(context,secX+12,sy,panelW-24,20,"FOV","°",20,180,ModConfig.aimFov,mouseX,mouseY,isMouseDown);
                 sy+=24;
                 ModConfig.aimSpeed=drawSlider(context,secX+12,sy,panelW-24,20,"Speed","",1,15,ModConfig.aimSpeed,mouseX,mouseY,isMouseDown);
+                sy+=24;
+                ModConfig.targetHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"Target hold"," s",0,30,ModConfig.targetHoldSeconds,mouseX,mouseY,isMouseDown);
                 context.drawCenteredTextWithShadow(textRenderer,Text.literal("Hold attack to aim at mobs"),secX+panelW/2,sy+28,0xFFCFC5DF);
             }
         }
