@@ -144,8 +144,8 @@ public class FastModScreen extends Screen {
             y+=24;
             if(drawButton(context,mainX+12,y,panelW-24,20,ModConfig.ldacHorizon?"Mode: Horizon":"Mode: Chunks+",mouseX,mouseY,justClicked)) ModConfig.ldacHorizon=!ModConfig.ldacHorizon;
             y+=24;
-            if(ModConfig.ldacHorizon) ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"LOD radius"," ch",1,512,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
-            else ModConfig.ldacChunksDistance=drawSlider(context,mainX+12,y,panelW-24,20,"Chunk radius"," ch",2,72,ModConfig.ldacChunksDistance,mouseX,mouseY,isMouseDown);
+            if(ModConfig.ldacHorizon) ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"LOD radius"," ch",1,7200,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
+            else ModConfig.ldacChunksDistance=drawSlider(context,mainX+12,y,panelW-24,20,"Chunk radius"," ch",2,512,ModConfig.ldacChunksDistance,mouseX,mouseY,isMouseDown);
             context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+23,0xFFCFC5DF);
         }
 
