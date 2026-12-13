@@ -70,7 +70,7 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 1 ? 184 : secretUnlocked ? 162 : 150) : 216;
+        int mainH = visualsTab ? (visualPage == 1 ? 184 : secretUnlocked ? 162 : 150) : 242;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
@@ -142,7 +142,10 @@ public class FastModScreen extends Screen {
             y+=26;
             if(drawToggle(context,mainX+12,y,panelW-24,22,"Ldac",ModConfig.ldacEnabled,mouseX,mouseY,justClicked)) ModConfig.ldacEnabled=!ModConfig.ldacEnabled;
             y+=24;
-            ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"LOD radius"," ch",1,512,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
+            if(drawButton(context,mainX+12,y,panelW-24,20,ModConfig.ldacHorizon?"Mode: Horizon":"Mode: Chunks+",mouseX,mouseY,justClicked)) ModConfig.ldacHorizon=!ModConfig.ldacHorizon;
+            y+=24;
+            if(ModConfig.ldacHorizon) ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"LOD radius"," ch",1,512,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
+            else ModConfig.ldacChunksDistance=drawSlider(context,mainX+12,y,panelW-24,20,"Chunk radius"," ch",2,72,ModConfig.ldacChunksDistance,mouseX,mouseY,isMouseDown);
             context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+23,0xFFCFC5DF);
         }
 
