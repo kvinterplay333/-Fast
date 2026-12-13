@@ -43,6 +43,8 @@ public class ModConfig {
     public static java.util.Map<Integer, String> macros = new java.util.HashMap<>();
     public static boolean discordRpcEnabled = false;
     public static int saturation = 1;
+    public static boolean ldacEnabled = false;
+    public static int ldacDistance = 128;
     public static boolean jumpCirclesEnabled = false, attackEffectsEnabled = false, zoomEnabled = false;
     public static int attackEffectMode = 0, zoomFov = 30;
     public static boolean aimAssistEnabled = false;
@@ -89,7 +91,7 @@ public class ModConfig {
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC"};
+    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac"};
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
@@ -120,6 +122,7 @@ public class ModConfig {
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
         saturation = 1;
+        ldacEnabled = false; ldacDistance = 128;
         killAuraFov = 180; killAuraRange = 3.8; noiseLevel = 1;
         pvpMode = PvpMode.UNIVERSAL; targetFilter = TargetFilter.ALL;
         parkourSmart = parkourSprint = parkourFallProtection = parkourWait = parkourExcludePrevious = parkourHighlight = true;
