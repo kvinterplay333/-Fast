@@ -76,8 +76,8 @@ public class FastModScreen extends Screen {
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
         if (secretUnlocked && !visualsTab && waitingForBind < 0) {
-            if (left && !wasLeft) page = (page + 4) % 5;
-            if (right && !wasRight) page = (page + 1) % 5;
+            if (left && !wasLeft) page = (page + 5) % 6;
+            if (right && !wasRight) page = (page + 1) % 6;
         }
         wasLeft = left; wasRight = right;
 
@@ -144,9 +144,9 @@ public class FastModScreen extends Screen {
         if (secretUnlocked && !visualsTab) {
             int secX = compact ? (this.width-panelW)/2 : this.width/2+8;
             int secY = Math.max(compact ? 32 : 4, (this.height-secretH)/2);
-            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/5");
-            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+4)%5;
-            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%5;
+            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/6");
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+5)%6;
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%6;
 
             int sy = secY + 28;
             if (page == 0) {
@@ -195,13 +195,14 @@ public class FastModScreen extends Screen {
                 if (ModConfig.discordRpcEnabled) com.fastmod.DiscordRpcManager.start(); else com.fastmod.DiscordRpcManager.stop();
                 ModConfig.save();
             }
-            } else if (page == 1) {
-                int[] keys = {ModConfig.fastUseKey, ModConfig.fastBreakKey, ModConfig.killAuraKey, ModConfig.autoParkourKey, ModConfig.elytraFlyKey};
-                String[] names = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly"};
-                for (int i = 0; i < keys.length; i++) {
-                    if (drawButton(context, secX+12, sy, panelW-24, 20, names[i]+": "+(waitingForBind == i ? "..." : getKeyName(keys[i])), mouseX, mouseY, justClicked)) waitingForBind = i;
-                    sy += 24;
+            } else if (page == 1 || page == 5) {
+                int from=page==1?0:7, to=Math.min(from+7,ModConfig.BIND_NAMES.length);
+                for (int i=from;i<to;i++) {
+                    if (drawButton(context,secX+12,sy,panelW-24,20,ModConfig.BIND_NAMES[i]+": "+(waitingForBind==i?"...":getKeyName(ModConfig.getBind(i))),mouseX,mouseY,justClicked))
+                        waitingForBind=i;
+                    sy+=24;
                 }
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Delete / Backspace: clear"),secX+panelW/2,sy+6,0xFFCFC5DF);
             } else if (page == 2) {
                 if (drawButton(context,secX+12,sy,panelW-24,18,ModConfig.parkourSmart ? "Smart" : "Classic",mouseX,mouseY,justClicked)) ModConfig.parkourSmart = !ModConfig.parkourSmart;
                 sy += 22;
@@ -244,13 +245,7 @@ public class FastModScreen extends Screen {
     }
 
     private void setBind(int index, int key) {
-        switch(index) {
-            case 0 -> ModConfig.fastUseKey = key;
-            case 1 -> ModConfig.fastBreakKey = key;
-            case 2 -> ModConfig.killAuraKey = key;
-            case 3 -> ModConfig.autoParkourKey = key;
-            case 4 -> ModConfig.elytraFlyKey = key;
-        }
+        ModConfig.setBind(index,key);
     }
 
     @Override
