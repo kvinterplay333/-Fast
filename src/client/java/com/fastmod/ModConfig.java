@@ -7,9 +7,10 @@ public class ModConfig {
     private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("FastMod");
-    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation", "macros", "discordRpcEnabled", "chinaHatEnabled", "elytraMode", "saturation", "jumpCirclesEnabled", "attackEffectsEnabled", "attackEffectMode", "zoomEnabled", "zoomFov", "aimAssistEnabled", "aimRange", "aimFov", "aimSpeed", "targetHoldSeconds"};
+    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastUseKey", "fastBreakEnabled", "fastBreakDelay", "fastBreakKey"};
 
     public static void load() {
+        resetWorldSettings();
         if (!java.nio.file.Files.isRegularFile(CONFIG)) return;
         try (var reader = java.nio.file.Files.newBufferedReader(CONFIG)) {
             var json = GSON.fromJson(reader, com.google.gson.JsonObject.class);
@@ -23,17 +24,8 @@ public class ModConfig {
             }
             fastUseDelay = Math.clamp(fastUseDelay, 0, 100);
             fastBreakDelay = Math.clamp(fastBreakDelay, 0, 100);
-            killAuraFov = Math.clamp(killAuraFov, 1, 360);
-            noiseLevel = Math.clamp(noiseLevel, 1, 3);
-            saturation = Math.clamp(saturation, 0, 3);
-            attackEffectMode = Math.clamp(attackEffectMode, 0, 3);
-            zoomFov = Math.clamp(zoomFov, 10, 70);
-            aimRange = Math.clamp(aimRange, 1, 6);
-            aimFov = Math.clamp(aimFov, 20, 180);
-            aimSpeed = Math.clamp(aimSpeed, 1, 15);
-            targetHoldSeconds = Math.clamp(targetHoldSeconds, 0, 30);
-            elytraBoost = Math.clamp(elytraBoost, 1, 50);
-        } catch (Exception e) { LOGGER.warn("Cannot load FastMod config", e); }
+        } catch (Exception e) { LOGGER.warn("Cannot load FastMod config", e); return; }
+        save(); // Migrate old configuration to the six supported fields.
     }
 
     public static void save() {
@@ -49,7 +41,7 @@ public class ModConfig {
 
     // --- Основное меню ---
     public static java.util.Map<Integer, String> macros = new java.util.HashMap<>();
-    public static boolean discordRpcEnabled = true;
+    public static boolean discordRpcEnabled = false;
     public static int saturation = 1;
     public static boolean jumpCirclesEnabled = false, attackEffectsEnabled = false, zoomEnabled = false;
     public static int attackEffectMode = 0, zoomFov = 30;
@@ -69,8 +61,8 @@ public class ModConfig {
     public static double killAuraRange = 3.8;
     public static int noiseLevel = 1; // 1 - точно, 2 - задержки, 3 - как человек (промахи)
     public static boolean silentEnabled = false;
-    public static boolean visualsEnabled = true;
-    public static boolean targetEspEnabled = true;
+    public static boolean visualsEnabled = false;
+    public static boolean targetEspEnabled = false;
     public static boolean autoParkourEnabled = false;
     public static boolean parkourSmart = true;
     public static boolean parkourSprint = true;
@@ -90,12 +82,55 @@ public class ModConfig {
     public static ElytraMode elytraMode = ElytraMode.Boost;
     public static int elytraBoost = 10; // 1 - 50
 
-    // Бинд KillAura (по умолчанию R)
-    public static int killAuraKey = GLFW.GLFW_KEY_R;
+    // All non-persistent module bindings start unassigned.
+    public static int killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int fastUseKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int fastBreakKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
+
+    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC"};
+    private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
+    static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
+
+    public static int getBind(int index) {
+        return switch(index) {
+            case 0 -> fastUseKey;
+            case 1 -> fastBreakKey;
+            case 2 -> killAuraKey;
+            case 3 -> autoParkourKey;
+            case 4 -> elytraFlyKey;
+            default -> visualKeys[index - 5];
+        };
+    }
+
+    public static void setBind(int index, int key) {
+        switch(index) {
+            case 0 -> fastUseKey = key;
+            case 1 -> fastBreakKey = key;
+            case 2 -> killAuraKey = key;
+            case 3 -> autoParkourKey = key;
+            case 4 -> elytraFlyKey = key;
+            default -> visualKeys[index - 5] = key;
+        }
+    }
+
+    public static void resetWorldSettings() {
+        killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = false;
+        silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
+        jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
+        saturation = 1;
+        killAuraFov = 180; killAuraRange = 3.8; noiseLevel = 1;
+        pvpMode = PvpMode.UNIVERSAL; targetFilter = TargetFilter.ALL;
+        parkourSmart = parkourSprint = parkourFallProtection = parkourWait = parkourExcludePrevious = parkourHighlight = true;
+        parkourRadius = 12; parkourDistance = 5; parkourDrop = 1; parkourRise = 1.5; parkourRotation = 180;
+        elytraMode = ElytraMode.Boost; elytraBoost = 10;
+        aimRange = 4; aimFov = 60; aimSpeed = 5; targetHoldSeconds = 5;
+        attackEffectMode = 0; zoomFov = 30;
+        for(int i=2;i<BIND_NAMES.length;i++) setBind(i, GLFW.GLFW_KEY_UNKNOWN);
+        macros.clear();
+        currentTarget = lockedTarget = null; lockExpireTime = 0;
+    }
 
     // Режимы 1.9+ PvP и фильтры целей
     public static PvpMode pvpMode = PvpMode.UNIVERSAL;
