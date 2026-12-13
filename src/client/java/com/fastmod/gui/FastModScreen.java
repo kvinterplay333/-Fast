@@ -70,7 +70,7 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 1 ? 184 : secretUnlocked ? 162 : 150) : 150;
+        int mainH = visualsTab ? (visualPage == 1 ? 184 : secretUnlocked ? 162 : 150) : 216;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
@@ -139,6 +139,11 @@ public class FastModScreen extends Screen {
                 ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
             y += 26;
             ModConfig.fastBreakDelay = drawSlider(context,mainX+12,y,panelW-24,20,"Задержка"," т.",0,100,ModConfig.fastBreakDelay,mouseX,mouseY,isMouseDown);
+            y+=26;
+            if(drawToggle(context,mainX+12,y,panelW-24,22,"Ldac",ModConfig.ldacEnabled,mouseX,mouseY,justClicked)) ModConfig.ldacEnabled=!ModConfig.ldacEnabled;
+            y+=24;
+            ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"LOD radius"," ch",1,512,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
+            context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+23,0xFFCFC5DF);
         }
 
         if (secretUnlocked && !visualsTab) {
@@ -196,7 +201,7 @@ public class FastModScreen extends Screen {
                 ModConfig.save();
             }
             } else if (page == 1 || page == 5) {
-                int from=page==1?0:7, to=Math.min(from+7,ModConfig.BIND_NAMES.length);
+                int from=page==1?0:7, to=Math.min(page==1?7:ModConfig.BIND_NAMES.length,ModConfig.BIND_NAMES.length);
                 for (int i=from;i<to;i++) {
                     if (drawButton(context,secX+12,sy,panelW-24,20,ModConfig.BIND_NAMES[i]+": "+(waitingForBind==i?"...":getKeyName(ModConfig.getBind(i))),mouseX,mouseY,justClicked))
                         waitingForBind=i;
