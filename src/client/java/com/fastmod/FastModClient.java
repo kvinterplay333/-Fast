@@ -137,11 +137,9 @@ public class FastModClient implements ClientModInitializer {
         ));
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (entity instanceof LivingEntity living && living != player) {
-                if (world.isClient() && player == MinecraftClient.getInstance().player)
-                    com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
-                ModConfig.lockedTarget = living;
-                ModConfig.lockExpireTime = System.currentTimeMillis() + 5000L;
+            if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
+                com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
+                rememberTarget(living);
             }
             return ActionResult.PASS;
         });
@@ -230,8 +228,10 @@ public class FastModClient implements ClientModInitializer {
 
     private void handleKillAura(MinecraftClient client) {
         LivingEntity target = findTarget(client);
+        if (target != ModConfig.currentTarget) resetDelay();
         ModConfig.currentTarget = target;
         if (target == null) { extraDelayTicks = 0; currentExtraDelay = -1; return; }
+        if (client.isInSingleplayer() && !(target instanceof PlayerEntity) && !client.player.canSee(target)) { resetDelay(); return; }
 
         if (Float.compare(client.player.getAttackCooldownProgress(0.5F), 1.0F) == -1) {
             extraDelayTicks = 0;
@@ -267,6 +267,11 @@ public class FastModClient implements ClientModInitializer {
         resetDelay();
     }
 
+    private static void rememberTarget(LivingEntity target) {
+        ModConfig.lockedTarget = ModConfig.targetHoldSeconds > 0 ? target : null;
+        ModConfig.lockExpireTime = ModConfig.targetHoldSeconds > 0 ? System.currentTimeMillis() + ModConfig.targetHoldSeconds * 1000L : 0L;
+    }
+
     private void resetDelay() {
         extraDelayTicks = 0;
         currentExtraDelay = -1;
@@ -275,7 +280,9 @@ public class FastModClient implements ClientModInitializer {
     private LivingEntity findTarget(MinecraftClient client) {
         if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
             if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive()) {
-                double dist = client.player.distanceTo(ModConfig.lockedTarget);
+                double dist = client.isInSingleplayer() && !(ModConfig.lockedTarget instanceof PlayerEntity)
+                    ? Math.sqrt(ModConfig.lockedTarget.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
+                    : client.player.distanceTo(ModConfig.lockedTarget);
                 if (Double.compare(dist, ModConfig.killAuraRange) != 1 && (ModConfig.silentEnabled || isWithinFov(client, ModConfig.lockedTarget, ModConfig.killAuraFov))) {
                     return ModConfig.lockedTarget;
                 }
@@ -290,6 +297,7 @@ public class FastModClient implements ClientModInitializer {
             if (!(entity instanceof LivingEntity living)) continue;
             if (living == client.player || !living.isAlive()) continue;
             if (!matchesFilter(living)) continue;
+            if (client.isInSingleplayer() && !(living instanceof PlayerEntity) && !client.player.canSee(living)) continue;
 
             double dist = client.isInSingleplayer() && !(living instanceof PlayerEntity)
                     ? Math.sqrt(living.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
