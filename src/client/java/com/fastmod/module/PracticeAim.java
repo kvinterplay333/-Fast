@@ -14,14 +14,19 @@ public final class PracticeAim {
         double best=ModConfig.aimFov/2.0;
         float yawDelta=0,pitchDelta=0;
         boolean found=false;
+        LivingEntity held=ModConfig.targetHoldSeconds>0 && System.currentTimeMillis()<ModConfig.lockExpireTime
+            ? ModConfig.lockedTarget : null;
         for(var e:client.world.getEntities()) {
             if(!(e instanceof HostileEntity mob) || !mob.isAlive() || !p.canSee(mob)) continue;
             var diff=mob.getBoundingBox().getCenter().subtract(p.getEyePos());
-            if(diff.lengthSquared()>ModConfig.aimRange*ModConfig.aimRange) continue;
+            if(mob.getBoundingBox().squaredMagnitude(p.getEyePos())>ModConfig.aimRange*ModConfig.aimRange) continue;
             float yaw=(float)(Math.toDegrees(Math.atan2(diff.z,diff.x))-90);
             float pitch=(float)-Math.toDegrees(Math.atan2(diff.y,Math.hypot(diff.x,diff.z)));
             float dy=MathHelper.wrapDegrees(yaw-p.getYaw()), dp=pitch-p.getPitch();
             double angle=Math.hypot(dy,dp);
+            if(mob==held && angle<=ModConfig.aimFov/2.0) {
+                yawDelta=dy; pitchDelta=dp; found=true; break;
+            }
             if(angle>best) continue;
             best=angle; yawDelta=dy; pitchDelta=dp; found=true;
         }
