@@ -97,7 +97,16 @@ public class FastModClient implements ClientModInitializer {
     private int extraDelayTicks = 0;
     private int currentExtraDelay = -1;
     private int renderTickCounter = 0;
-    private final boolean[] bindPressed = new boolean[5];
+    private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
+
+    private void resetSession() {
+        DiscordRpcManager.stop();
+        ModConfig.resetWorldSettings();
+        macroPressed.clear();
+        java.util.Arrays.fill(bindPressed, false);
+        extraDelayTicks=0;
+        currentExtraDelay=-1;
+    }
 
     @Override
     public void onInitializeClient() {
@@ -106,10 +115,11 @@ public class FastModClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            if (client.isInSingleplayer()) {
-                DiscordRpcManager.updatePresence("В одиночном мире");
-            } else if (client.getCurrentServerEntry() != null) {
-                DiscordRpcManager.updatePresence("Играет на " + client.getCurrentServerEntry().name);
+            resetSession();
+            for(int i=0;i<bindPressed.length;i++) {
+                int key=ModConfig.getBind(i);
+                bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST
+                    && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
             }
         });
 
@@ -121,7 +131,7 @@ public class FastModClient implements ClientModInitializer {
             ModConfig.lockExpireTime = 0;
             extraDelayTicks = 0;
             currentExtraDelay = -1;
-            DiscordRpcManager.updatePresence("В главном меню");
+            resetSession();
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
@@ -146,7 +156,7 @@ public class FastModClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.wasPressed()) {
-                client.setScreen(new FastModScreen());
+                if(client.world!=null && client.player!=null) client.setScreen(new FastModScreen());
             }
 
             if (client.player == null || client.world == null || client.interactionManager == null) return;
@@ -158,9 +168,8 @@ public class FastModClient implements ClientModInitializer {
                 return;
             }
 
-            int[] keys = {ModConfig.fastUseKey, ModConfig.fastBreakKey, ModConfig.killAuraKey, ModConfig.autoParkourKey, ModConfig.elytraFlyKey};
-            for (int i = 0; i < keys.length; i++) {
-                int key = keys[i];
+            for (int i = 0; i < bindPressed.length; i++) {
+                int key = ModConfig.getBind(i);
                 boolean pressed = key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST
                     && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
                 if (pressed && !bindPressed[i]) {
@@ -170,8 +179,17 @@ public class FastModClient implements ClientModInitializer {
                         case 2 -> ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
                         case 3 -> ModConfig.autoParkourEnabled = !ModConfig.autoParkourEnabled;
                         case 4 -> ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
+                        case 5 -> ModConfig.aimAssistEnabled = !ModConfig.aimAssistEnabled;
+                        case 6 -> ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
+                        case 7 -> ModConfig.saturation = ModConfig.saturation == 1 ? 2 : 1;
+                        case 8 -> ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
+                        case 9 -> ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
+                        case 10 -> ModConfig.jumpCirclesEnabled = !ModConfig.jumpCirclesEnabled;
+                        case 11 -> ModConfig.attackEffectsEnabled = !ModConfig.attackEffectsEnabled;
+                        case 12 -> ModConfig.zoomEnabled = !ModConfig.zoomEnabled;
+                        case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
-                    ModConfig.save();
+                    if(i<2) ModConfig.save();
                 }
                 bindPressed[i] = pressed;
             }
