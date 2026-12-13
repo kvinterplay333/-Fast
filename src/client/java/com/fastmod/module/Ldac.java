@@ -11,7 +11,7 @@ public final class Ldac {
     private static Object radius, rendering, oldRadius, oldRendering;
     private static Method setter, getter;
     private static boolean ownsRadius, ownsRendering;
-    private static int applied=-1, retry;
+    private static int applied=-1, requestedHorizon=-1, retry;
     private static String status="Off";
     private static int chunkOverride, pending=-1, stableTicks;
     public static int requestedChunks() { return chunkOverride; }
@@ -42,14 +42,14 @@ public final class Ldac {
     public static void tick(MinecraftClient client) {
         if(client.world!=null && ModConfig.ldacEnabled && !ModConfig.ldacHorizon) {
             if(ownsRadius || ownsRendering) releaseHorizon();
-            int wanted=Math.clamp(ModConfig.ldacChunksDistance,2,72);
+            int wanted=Math.clamp(ModConfig.ldacChunksDistance,2,512);
             if(wanted!=pending) { pending=wanted; stableTicks=0; }
             else if(stableTicks<6) stableTicks++;
-            if(stableTicks>=6 && chunkOverride!=wanted) {
-                chunkOverride=wanted;
+            if(stableTicks>=6 && chunkOverride!=Math.min(wanted,127)) {
+                chunkOverride=Math.min(wanted,127);
                 client.options.sendClientSettings();
             }
-            status=chunkOverride==0?"Applying...":"Effective: "+client.options.getClampedViewDistance()+" / "+chunkOverride+" ch";
+            status=chunkOverride==0?"Applying...":"Effective: "+client.options.getClampedViewDistance()+" / "+wanted+" ch";
             return;
         }
         if(chunkOverride!=0) {
@@ -60,21 +60,27 @@ public final class Ldac {
             if(ownsRadius || ownsRendering) release();
             status="Off"; retry=0; return;
         }
-        int distance=Math.clamp(ModConfig.ldacDistance,1,512);
-        if(distance==applied) return;
+        int distance=Math.clamp(ModConfig.ldacDistance,1,7200);
+        if(distance==requestedHorizon) return;
         if(retry>0) { retry--; return; }
         try {
             if(radius==null || setter==null) {
                 if(!connect()) { status="Waiting for DH"; retry=20; return; }
             }
-            if(!write(radius,distance)) { status="DH rejected radius"; release(); status="DH rejected radius"; retry=40; return; }
-            ownsRadius=true; applied=distance;
+            Class<?> valueApi=Class.forName(API+"interfaces.config.IDhApiConfigValue");
+            Object max=valueApi.getMethod("getMaxValue").invoke(radius);
+            Object min=valueApi.getMethod("getMinValue").invoke(radius);
+            int limit=max instanceof Number n ? Math.clamp(n.intValue(),1,7200) : 4096;
+            int floor=min instanceof Number n ? Math.clamp(n.intValue(),1,limit) : 1;
+            int effective=Math.clamp(distance,floor,limit);
+            if(!write(radius,effective)) { status="DH rejected radius"; release(); status="DH rejected radius"; retry=40; return; }
+            ownsRadius=true; applied=effective; requestedHorizon=distance;
             if(!ownsRendering) {
                 if(!write(rendering,true)) { release(); status="DH rejected rendering"; retry=40; return; }
                 ownsRendering=true;
             }
             Object actual=Class.forName(API+"interfaces.config.IDhApiConfigValue").getMethod("getValue").invoke(radius);
-            status="DH: "+actual+" chunks";
+            status="DH: "+actual+" / "+distance+" ch";
         } catch(ClassNotFoundException e) {
             release(); status="Install Distant Horizons"; retry=40;
         } catch(ReflectiveOperationException | LinkageError | RuntimeException e) {
@@ -96,6 +102,6 @@ public final class Ldac {
             if(ownsRendering && Boolean.TRUE.equals(getter.invoke(rendering))) write(rendering,oldRendering);
         } catch(Exception | LinkageError e) { LoggerFactory.getLogger("FastMod").warn("Ldac rendering restore failed",e); }
         radius=rendering=oldRadius=oldRendering=null; setter=getter=null;
-        ownsRadius=ownsRendering=false; applied=-1; retry=0; status="Off";
+        ownsRadius=ownsRendering=false; applied=-1; requestedHorizon=-1; retry=0; status="Off";
     }
 }
