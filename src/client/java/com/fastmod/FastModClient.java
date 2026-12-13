@@ -115,6 +115,7 @@ public class FastModClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             AutoParkour.release(client);
+            com.fastmod.render.VisualEffects.reset();
             ModConfig.currentTarget = null;
             ModConfig.lockedTarget = null;
             ModConfig.lockExpireTime = 0;
@@ -137,6 +138,8 @@ public class FastModClient implements ClientModInitializer {
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (entity instanceof LivingEntity living && living != player) {
+                if (world.isClient() && player == MinecraftClient.getInstance().player)
+                    com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
                 ModConfig.lockedTarget = living;
                 ModConfig.lockExpireTime = System.currentTimeMillis() + 5000L;
             }
@@ -150,6 +153,7 @@ public class FastModClient implements ClientModInitializer {
 
             if (client.player == null || client.world == null || client.interactionManager == null) return;
             tickMacros(client);
+            com.fastmod.render.VisualEffects.tick(client);
             if (client.currentScreen != null) {
                 AutoParkour.tick(client);
                 ModConfig.currentTarget = null;
@@ -196,6 +200,7 @@ public class FastModClient implements ClientModInitializer {
 
             AutoParkour.tick(client);
             ElytraFly.tick(client);
+            if (!ModConfig.killAuraEnabled) com.fastmod.module.PracticeAim.tick(client);
             if (ModConfig.chinaHatEnabled && !client.options.getPerspective().isFirstPerson() && client.world.getTime()%3==0) {
                 var p = client.player;
                 double top = p.getY()+p.getHeight()+.28;
