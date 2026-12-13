@@ -7,7 +7,7 @@ public class ModConfig {
     private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("FastMod");
-    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation", "macros", "discordRpcEnabled", "chinaHatEnabled", "elytraMode", "saturation", "jumpCirclesEnabled", "attackEffectsEnabled", "attackEffectMode", "zoomEnabled", "zoomFov", "aimAssistEnabled", "aimRange", "aimFov", "aimSpeed"};
+    private static final String[] SETTINGS = {"fastUseEnabled", "fastUseDelay", "fastBreakEnabled", "fastBreakDelay", "killAuraEnabled", "killAuraFov", "killAuraRange", "noiseLevel", "silentEnabled", "visualsEnabled", "targetEspEnabled", "autoParkourEnabled", "elytraFlyEnabled", "elytraBoost", "killAuraKey", "fastUseKey", "fastBreakKey", "autoParkourKey", "elytraFlyKey", "pvpMode", "targetFilter", "parkourSmart", "parkourSprint", "parkourFallProtection", "parkourWait", "parkourExcludePrevious", "parkourHighlight", "parkourRadius", "parkourDistance", "parkourDrop", "parkourRise", "parkourRotation", "macros", "discordRpcEnabled", "chinaHatEnabled", "elytraMode", "saturation", "jumpCirclesEnabled", "attackEffectsEnabled", "attackEffectMode", "zoomEnabled", "zoomFov", "aimAssistEnabled", "aimRange", "aimFov", "aimSpeed", "targetHoldSeconds"};
 
     public static void load() {
         if (!java.nio.file.Files.isRegularFile(CONFIG)) return;
@@ -31,6 +31,7 @@ public class ModConfig {
             aimRange = Math.clamp(aimRange, 1, 6);
             aimFov = Math.clamp(aimFov, 20, 180);
             aimSpeed = Math.clamp(aimSpeed, 1, 15);
+            targetHoldSeconds = Math.clamp(targetHoldSeconds, 0, 30);
             elytraBoost = Math.clamp(elytraBoost, 1, 50);
         } catch (Exception e) { LOGGER.warn("Cannot load FastMod config", e); }
     }
@@ -54,6 +55,7 @@ public class ModConfig {
     public static int attackEffectMode = 0, zoomFov = 30;
     public static boolean aimAssistEnabled = false;
     public static int aimRange = 4, aimFov = 60, aimSpeed = 5;
+    public static int targetHoldSeconds = 5;
     public static boolean chinaHatEnabled = false;
     public static boolean fastUseEnabled = false;
     public static int fastUseDelay = 0; // 0 - 100
@@ -123,7 +125,7 @@ public class ModConfig {
         PASSIVE("Мирные мобы"),
         MONSTERS("Монстры"),
         ALL("Всё"),
-        TARGET("Таргет (5с)");
+        TARGET("Таргет");
 
         private final String name;
         TargetFilter(String name) { this.name = name; }
