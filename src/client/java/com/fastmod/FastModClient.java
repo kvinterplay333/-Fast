@@ -100,6 +100,7 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.module.Ldac.release();
         DiscordRpcManager.stop();
         ModConfig.resetWorldSettings();
         macroPressed.clear();
@@ -135,6 +136,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.fastmod.module.Ldac.release();
             ModConfig.save();
             DiscordRpcManager.stop();
         });
@@ -162,6 +164,7 @@ public class FastModClient implements ClientModInitializer {
             if (client.player == null || client.world == null || client.interactionManager == null) return;
             tickMacros(client);
             com.fastmod.render.VisualEffects.tick(client);
+            com.fastmod.module.Ldac.tick(client);
             if (client.currentScreen != null) {
                 AutoParkour.tick(client);
                 ModConfig.currentTarget = null;
@@ -187,6 +190,7 @@ public class FastModClient implements ClientModInitializer {
                         case 10 -> ModConfig.jumpCirclesEnabled = !ModConfig.jumpCirclesEnabled;
                         case 11 -> ModConfig.attackEffectsEnabled = !ModConfig.attackEffectsEnabled;
                         case 12 -> ModConfig.zoomEnabled = !ModConfig.zoomEnabled;
+                        case 14 -> ModConfig.ldacEnabled = !ModConfig.ldacEnabled;
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
