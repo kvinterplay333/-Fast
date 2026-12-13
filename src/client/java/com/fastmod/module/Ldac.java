@@ -13,6 +13,8 @@ public final class Ldac {
     private static boolean ownsRadius, ownsRendering;
     private static int applied=-1, retry;
     private static String status="Off";
+    private static int chunkOverride, pending=-1, stableTicks;
+    public static int requestedChunks() { return chunkOverride; }
 
     public static String status() { return status; }
 
@@ -38,6 +40,22 @@ public final class Ldac {
     }
 
     public static void tick(MinecraftClient client) {
+        if(client.world!=null && ModConfig.ldacEnabled && !ModConfig.ldacHorizon) {
+            if(ownsRadius || ownsRendering) releaseHorizon();
+            int wanted=Math.clamp(ModConfig.ldacChunksDistance,2,72);
+            if(wanted!=pending) { pending=wanted; stableTicks=0; }
+            else if(stableTicks<6) stableTicks++;
+            if(stableTicks>=6 && chunkOverride!=wanted) {
+                chunkOverride=wanted;
+                client.options.sendClientSettings();
+            }
+            status=chunkOverride==0?"Applying...":"Effective: "+client.options.getClampedViewDistance()+" / "+chunkOverride+" ch";
+            return;
+        }
+        if(chunkOverride!=0) {
+            chunkOverride=0; pending=-1; stableTicks=0;
+            if(client.world!=null) client.options.sendClientSettings();
+        }
         if(!ModConfig.ldacEnabled || client.world==null) {
             if(ownsRadius || ownsRendering) release();
             status="Off"; retry=0; return;
@@ -66,6 +84,11 @@ public final class Ldac {
     }
 
     public static void release() {
+        chunkOverride=0; pending=-1; stableTicks=0;
+        releaseHorizon();
+    }
+
+    private static void releaseHorizon() {
         try {
             if(ownsRadius && java.util.Objects.equals(getter.invoke(radius),applied)) write(radius,oldRadius);
         } catch(Exception | LinkageError e) { LoggerFactory.getLogger("FastMod").warn("Ldac radius restore failed",e); }
