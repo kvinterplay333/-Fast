@@ -15,6 +15,9 @@ public class FastModScreen extends Screen {
     private int waitingForBind = -1;
     private int page = 0;
     private boolean wasLeft, wasRight;
+    private boolean visualsTab;
+    private final long openedAt = System.nanoTime();
+    private static final int ACCENT = 0xFFA879F3;
 
     public FastModScreen() {
         super(Text.literal("FastMod"));
@@ -38,6 +41,8 @@ public class FastModScreen extends Screen {
             if (pageDownCount >= 3) {
                 secretUnlocked = !secretUnlocked;
                 pageDownCount = 0;
+                page = 0;
+                waitingForBind = -1;
             }
         }
         wasPageDownPressed = isPageDown;
@@ -63,50 +68,72 @@ public class FastModScreen extends Screen {
         boolean isMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean justClicked = isMouseDown && !wasMouseDown;
 
-        int panelW = Math.min(210, Math.max(100, this.width - 20));
-        int mainH = 190;
-        int secretH = 312;
-        boolean compact = this.width < 450;
+        int panelW = Math.min(238, Math.max(100, this.width - 20));
+        int mainH = visualsTab && secretUnlocked ? 162 : 150;
+        int secretH = 278;
+        boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
-        if (secretUnlocked && waitingForBind < 0) {
+        if (secretUnlocked && !visualsTab && waitingForBind < 0) {
             if (left && !wasLeft) page = (page + 3) % 4;
             if (right && !wasRight) page = (page + 1) % 4;
         }
         wasLeft = left; wasRight = right;
 
-        int mainX = secretUnlocked && !compact ? (this.width / 2) - panelW - 10 : (this.width - panelW) / 2;
-        int mainY = (this.height - mainH) / 2;
-
-        // --- ОСНОВНАЯ ПАНЕЛЬ (FastUse & FastBreak) ---
-        if (!secretUnlocked || !compact) {
-        drawGlassPanel(context, mainX, mainY, panelW, mainH, "FastMod");
-
-        int y = mainY + 28;
-        if (drawToggle(context, mainX + 12, y, panelW - 24, 20, "FastPlace", ModConfig.fastUseEnabled, mouseX, mouseY, justClicked)) {
-            ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
+        boolean sideBySide = secretUnlocked && !compact && !visualsTab;
+        int mainX = sideBySide ? this.width / 2 - panelW - 8 : (this.width - panelW) / 2;
+        int slide = (int) (10 * Math.pow(1.0 - Math.min(1.0, (System.nanoTime() - openedAt) / 220_000_000.0), 3));
+        int mainY = Math.max(32, (this.height - mainH) / 2) + slide;
+        int tabY = secretUnlocked && compact && !visualsTab ? 6 : mainY - 28;
+        int half = (panelW - 4) / 2;
+        if (drawTab(context, mainX, tabY, half, "Main", !visualsTab, mouseX, mouseY, justClicked)) {
+            visualsTab = false;
+            waitingForBind = -1;
         }
-        y += 24;
-        ModConfig.fastUseDelay = drawSlider(context, mainX + 12, y, panelW - 24, 18, "Задержка", " т.", 0, 100, ModConfig.fastUseDelay, mouseX, mouseY, isMouseDown);
-
-        y += 28;
-        if (drawToggle(context, mainX + 12, y, panelW - 24, 20, "FastBreak", ModConfig.fastBreakEnabled, mouseX, mouseY, justClicked)) {
-            ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
+        if (drawTab(context, mainX + half + 4, tabY, panelW-half-4, "Visuals", visualsTab, mouseX, mouseY, justClicked)) {
+            visualsTab = true;
+            waitingForBind = -1;
         }
-        y += 24;
-        ModConfig.fastBreakDelay = drawSlider(context, mainX + 12, y, panelW - 24, 18, "Задержка", " т.", 0, 100, ModConfig.fastBreakDelay, mouseX, mouseY, isMouseDown);
-
-        y += 24;
-        if (drawToggle(context, mainX+12,y,panelW-24,20,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
-        y += 24;
-        ModConfig.saturation = drawSlider(context,mainX+12,y,panelW-24,18,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
+        if (mouseY >= tabY && mouseY < tabY + 22) {
+            justClicked = false;
+            isMouseDown = false;
         }
-        // --- СКРЫТАЯ ПАНЕЛЬ (открывается по 3x PageDown) ---
-        if (secretUnlocked) {
-            int secX = compact ? (this.width-panelW)/2 : (this.width / 2) + 10;
-            int secY = Math.max(0, (this.height - secretH) / 2);
 
-            drawGlassPanel(context, secX, secY, panelW, secretH, "← " + (page + 1) + "/4 →");
+        if (visualsTab) {
+            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals");
+            int y = mainY + 32;
+            if (drawToggle(context, mainX+12,y,panelW-24,24,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked))
+                ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
+            y += 30;
+            ModConfig.saturation = drawSlider(context,mainX+12,y,panelW-24,24,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
+            if (secretUnlocked) {
+                y += 30;
+                if (drawToggle(context,mainX+12,y,panelW-24,24,"FOV Circle",ModConfig.visualsEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
+                y += 28;
+                if (drawToggle(context,mainX+12,y,panelW-24,24,"TargetESP",ModConfig.targetEspEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
+            }
+        } else if (!secretUnlocked || !compact) {
+            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Main");
+            int y = mainY + 30;
+            if (drawToggle(context, mainX+12,y,panelW-24,24,"FastPlace",ModConfig.fastUseEnabled,mouseX,mouseY,justClicked))
+                ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
+            y += 26;
+            ModConfig.fastUseDelay = drawSlider(context,mainX+12,y,panelW-24,20,"Задержка"," т.",0,100,ModConfig.fastUseDelay,mouseX,mouseY,isMouseDown);
+            y += 27;
+            if (drawToggle(context,mainX+12,y,panelW-24,24,"FastBreak",ModConfig.fastBreakEnabled,mouseX,mouseY,justClicked))
+                ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
+            y += 26;
+            ModConfig.fastBreakDelay = drawSlider(context,mainX+12,y,panelW-24,20,"Задержка"," т.",0,100,ModConfig.fastBreakDelay,mouseX,mouseY,isMouseDown);
+        }
+
+        if (secretUnlocked && !visualsTab) {
+            int secX = compact ? (this.width-panelW)/2 : this.width/2+8;
+            int secY = Math.max(compact ? 32 : 4, (this.height-secretH)/2);
+            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/4");
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+3)%4;
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%4;
 
             int sy = secY + 28;
             if (page == 0) {
@@ -132,16 +159,6 @@ public class FastModScreen extends Screen {
             sy += 22;
             if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Silent", ModConfig.silentEnabled, mouseX, mouseY, justClicked)) {
                 ModConfig.silentEnabled = !ModConfig.silentEnabled;
-            }
-
-            sy += 22;
-            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Визуал (Круг)", ModConfig.visualsEnabled, mouseX, mouseY, justClicked)) {
-                ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
-            }
-
-            sy += 22;
-            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "TargetESP", ModConfig.targetEspEnabled, mouseX, mouseY, justClicked)) {
-                ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
             }
 
             sy += 22;
@@ -199,10 +216,7 @@ public class FastModScreen extends Screen {
             }
         }
 
-        // Круг вокруг курсора мыши
-        drawCursorCircle(context, mouseX, mouseY, 10, 0xCC9D4EDD);
-
-        wasMouseDown = isMouseDown;
+        wasMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
     }
 
     private void setBind(int index, int key) {
@@ -221,61 +235,72 @@ public class FastModScreen extends Screen {
         super.removed();
     }
 
-    private void drawGlassPanel(DrawContext ctx, int x, int y, int w, int h, String title) {
-        ctx.fill(x, y, x + w, y + h, 0x99101018);
-        ctx.fill(x, y, x + w, y + 2, 0xFF9D4EDD);
-        int border = 0x66FFFFFF;
-        ctx.fill(x, y + h - 1, x + w, y + h, border);
-        ctx.fill(x, y, x + 1, y + h, border);
-        ctx.fill(x + w - 1, y, x + w, y + h, border);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§l" + title), x + w / 2, y + 9, 0xFFFFFFFF);
-    }
-
-    private boolean drawToggle(DrawContext ctx, int x, int y, int w, int h, String label, boolean enabled, int mx, int my, boolean clicked) {
-        boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
-        int bg = hovered ? 0x88282838 : 0x66181822;
-        ctx.fill(x, y, x + w, y + h, bg);
-        ctx.fill(x, y, x + 3, y + h, enabled ? 0xFF4CC9F0 : 0xFF555566);
-
-        ctx.drawTextWithShadow(this.textRenderer, Text.literal(label), x + 8, y + (h - 8) / 2, 0xFFFFFFFF);
-        String state = enabled ? "§aВКЛ" : "§cВЫКЛ";
-        ctx.drawTextWithShadow(this.textRenderer, Text.literal(state), x + w - this.textRenderer.getWidth(state) - 6, y + (h - 8) / 2, 0xFFFFFFFF);
-        return hovered && clicked;
-    }
-
-    private boolean drawButton(DrawContext ctx, int x, int y, int w, int h, String text, int mx, int my, boolean clicked) {
-        boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
-        ctx.fill(x, y, x + w, y + h, hovered ? 0x882D2D44 : 0x66181822);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal(text), x + w / 2, y + (h - 8) / 2, 0xFFE0E0FF);
-        return hovered && clicked;
-    }
-
-    private int drawSlider(DrawContext ctx, int x, int y, int w, int h, String label, String suffix, int min, int max, int value, int mx, int my, boolean mouseDown) {
-        boolean hovered = mx >= x && mx <= x + w && my >= y && my <= y + h;
-        int result = value;
-
-        if (hovered && mouseDown) {
-            double ratio = Math.max(0.0, Math.min(1.0, (double) (mx - x) / w));
-            result = min + (int) Math.round(ratio * (max - min));
+    private void rounded(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        if(w <= 0 || h <= 0) return;
+        r = Math.max(0, Math.min(r, Math.min(w,h)/2));
+        if(r == 0) { ctx.fill(x,y,x+w,y+h,color); return; }
+        ctx.fill(x,y+r,x+w,y+h-r,color);
+        for(int i=0;i<r;i++) {
+            double dy=r-i-.5;
+            int inset=(int)Math.ceil(r-Math.sqrt(Math.max(0,r*r-dy*dy))-.5);
+            ctx.fill(x+inset,y+i,x+w-inset,y+i+1,color);
+            ctx.fill(x+inset,y+h-i-1,x+w-inset,y+h-i,color);
         }
+    }
 
-        double fillRatio = (double) (result - min) / (max - min);
-        ctx.fill(x, y, x + w, y + h, 0x6612121A);
-        ctx.fill(x, y, x + (int) (w * fillRatio), y + h, 0xAA7B2CBF);
+    private boolean hit(int x,int y,int w,int h,int mx,int my) {
+        return mx>=x && mx<x+w && my>=y && my<y+h;
+    }
 
-        String text = label + ": §b" + result + suffix;
-        ctx.drawCenteredTextWithShadow(this.textRenderer, Text.literal(text), x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+    private boolean drawTab(DrawContext ctx,int x,int y,int w,String name,boolean active,int mx,int my,boolean clicked) {
+        boolean hover=hit(x,y,w,22,mx,my);
+        rounded(ctx,x,y,w,22,6,active?0xFF493561:hover?0xFF302A3B:0xF522202B);
+        if(active) rounded(ctx,x+8,y+19,w-16,2,1,ACCENT);
+        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(name),x+w/2,y+7,active?0xFFFFFFFF:0xFFC1B9D0);
+        return hover&&clicked;
+    }
+
+    private void drawGlassPanel(DrawContext ctx,int x,int y,int w,int h,String title) {
+        rounded(ctx,x-2,y+3,w+4,h+3,10,0x50000000);
+        rounded(ctx,x,y,w,h,9,0xFF494052);
+        rounded(ctx,x+1,y+1,w-2,h-2,8,0xF51C1924);
+        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(title),x+w/2,y+10,0xFFF4EFFB);
+        ctx.fill(x+12,y+25,x+w-12,y+26,0xFF393244);
+    }
+
+    private boolean drawToggle(DrawContext ctx,int x,int y,int w,int h,String label,boolean enabled,int mx,int my,boolean clicked) {
+        boolean hover=hit(x,y,w,h,mx,my);
+        rounded(ctx,x,y,w,h,5,hover?0xFF383044:0xFF292532);
+        ctx.drawTextWithShadow(textRenderer,Text.literal(label),x+8,y+(h-8)/2,0xFFF1ECF7);
+        int tx=x+w-32, ty=y+(h-12)/2;
+        rounded(ctx,tx,ty,24,12,6,enabled?ACCENT:0xFF56505F);
+        rounded(ctx,tx+(enabled?13:3),ty+2,8,8,4,0xFFF8F5FF);
+        return hover&&clicked;
+    }
+
+    private boolean drawButton(DrawContext ctx,int x,int y,int w,int h,String text,int mx,int my,boolean clicked) {
+        boolean hover=hit(x,y,w,h,mx,my);
+        rounded(ctx,x,y,w,h,5,hover?0xFF443650:0xFF2E2939);
+        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(text),x+w/2,y+(h-8)/2,0xFFE9E2F3);
+        return hover&&clicked;
+    }
+
+    private int drawSlider(DrawContext ctx,int x,int y,int w,int h,String label,String suffix,int min,int max,int value,int mx,int my,boolean mouseDown) {
+        int result=Math.max(min,Math.min(max,value));
+        int trackX=x+6, trackW=Math.max(1,w-12);
+        if(hit(x,y,w,h,mx,my)&&mouseDown) {
+            double ratio=Math.max(0.0,Math.min(1.0,(double)(mx-trackX)/trackW));
+            result=min+(int)Math.round(ratio*(max-min));
+        }
+        rounded(ctx,x,y,w,h,5,0xFF25212D);
+        String val=result+suffix;
+        ctx.drawTextWithShadow(textRenderer,Text.literal(label),x+6,y+2,0xFFCFC5DF);
+        ctx.drawTextWithShadow(textRenderer,Text.literal(val),x+w-6-textRenderer.getWidth(val),y+2,ACCENT);
+        int ty=y+h-5, fill=(int)Math.round(trackW*(double)(result-min)/(max-min));
+        rounded(ctx,trackX,ty,trackW,3,1,0xFF494151);
+        if(fill>0) rounded(ctx,trackX,ty,fill,3,1,ACCENT);
+        rounded(ctx,trackX+fill-2,ty-1,5,5,2,0xFFF1E7FF);
         return result;
-    }
-
-    private void drawCursorCircle(DrawContext ctx, int cx, int cy, int radius, int color) {
-        int steps = 36;
-        for (int i = 0; i < steps; i++) {
-            double angle = 2.0 * Math.PI * i / steps;
-            int px = cx + (int) Math.round(Math.cos(angle) * radius);
-            int py = cy + (int) Math.round(Math.sin(angle) * radius);
-            ctx.fill(px, py, px + 2, py + 2, color);
-        }
     }
 
     private String getKeyName(int key) {
