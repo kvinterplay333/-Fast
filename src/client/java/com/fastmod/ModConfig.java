@@ -62,6 +62,11 @@ public class ModConfig {
     public static AimMode aimMode = AimMode.AdvancedSmooth;
     public static AimPriority aimPriority = AimPriority.Angle;
     public static boolean chinaHatEnabled = false;
+    public static boolean espEnabled = false, blockEspEnabled = false, fullBrightEnabled = false;
+    public static boolean espPlayers = true, espMobs = true;
+    public static int visualHue = 270, visualAlpha = 75, visualSize = 100, visualSpeed = 100, visualGlow = 70;
+    public static int blockEspRadius = 16;
+    public static final java.util.Set<net.minecraft.util.Identifier> espBlocks = new java.util.HashSet<>();
     public static boolean fastUseEnabled = false;
     public static int fastUseDelay = 0; // 0 - 100
 
@@ -102,7 +107,7 @@ public class ModConfig {
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac"};
+    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright"};
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
@@ -133,6 +138,9 @@ public class ModConfig {
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
         saturation = 1;
+        espEnabled = blockEspEnabled = fullBrightEnabled = false;
+        espPlayers = espMobs = true; espBlocks.clear(); blockEspRadius = 16;
+        visualHue = 270; visualAlpha = 75; visualSize = 100; visualSpeed = 100; visualGlow = 70;
         ldacEnabled = false; ldacDistance = 128;
         killAuraFov = 180; killAuraRange = 3.8; noiseLevel = 1;
         pvpMode = PvpMode.UNIVERSAL; targetFilter = TargetFilter.ALL;
