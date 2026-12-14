@@ -14,7 +14,7 @@ public final class PracticeAim {
     private static float yawSpeed,pitchSpeed;
     private static ModConfig.AimMode previousMode;
     public static void recordHit(LivingEntity target) {
-        if(ModConfig.aimAssistEnabled) { lastHit=target; hitAt=System.nanoTime(); }
+        if(ModConfig.aimAssistEnabled && accepts(target)) { lastHit=target; hitAt=System.nanoTime(); }
     }
     public static void reset() {
         lastHit=previous=null; hitAt=0; previousMode=null; yawSpeed=pitchSpeed=0;
@@ -37,9 +37,9 @@ public final class PracticeAim {
             || !client.options.attackKey.isPressed() || p.isUsingItem()) {
             previous=null; yawSpeed=pitchSpeed=0; return;
         }
-        if(lastHit!=null && (!lastHit.isAlive() || lastHit.getWorld()!=client.world)) lastHit=null;
+        if(lastHit!=null && (!lastHit.isAlive() || lastHit.getEntityWorld()!=client.world)) lastHit=null;
         LivingEntity held=lastHit!=null && System.nanoTime()-hitAt<ModConfig.aimHoldSeconds*1_000_000_000L?lastHit:null;
-        if(ModConfig.aimLastHitOnly && held==null) return;
+        if(ModConfig.aimLastHitOnly && held==null) { previous=null; yawSpeed=pitchSpeed=0; return; }
         double best=Double.POSITIVE_INFINITY;
         float yawDelta=0,pitchDelta=0;
         LivingEntity chosen=null;
