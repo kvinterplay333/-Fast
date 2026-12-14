@@ -70,14 +70,14 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 1 ? 122 : secretUnlocked ? 162 : 150) : 270;
+        int mainH = visualsTab ? (visualPage == 0 ? (secretUnlocked ? 162 : 150) : visualPage == 1 ? 122 : visualPage == 2 ? 216 : 170) : 290;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
         if (secretUnlocked && !visualsTab && waitingForBind < 0) {
-            if (left && !wasLeft) page = (page + 5) % 6;
-            if (right && !wasRight) page = (page + 1) % 6;
+            if (left && !wasLeft) page = (page + 6) % 7;
+            if (right && !wasRight) page = (page + 1) % 7;
         }
         wasLeft = left; wasRight = right;
 
@@ -101,8 +101,8 @@ public class FastModScreen extends Screen {
         }
 
         if (visualsTab) {
-            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals  "+(visualPage+1)+"/2");
-            if(drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
+            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals  "+(visualPage+1)+"/4");
+            if(drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,justClicked)) visualPage=(visualPage+3)%4;
             if(drawButton(context,mainX+panelW-28,mainY+6,20,16,">",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
             int y = mainY+32;
             if(visualPage==0) {
@@ -115,13 +115,38 @@ public class FastModScreen extends Screen {
                     y+=28;
                     if(drawToggle(context,mainX+12,y,panelW-24,24,"TargetESP",ModConfig.targetEspEnabled,mouseX,mouseY,justClicked)) ModConfig.targetEspEnabled=!ModConfig.targetEspEnabled;
                 }
-            } else {
+            } else if(visualPage==1) {
                 if(drawToggle(context,mainX+12,y,panelW-24,22,"JumpCircles",ModConfig.jumpCirclesEnabled,mouseX,mouseY,justClicked)) ModConfig.jumpCirclesEnabled=!ModConfig.jumpCirclesEnabled;
                 y+=26;
                 if(drawToggle(context,mainX+12,y,panelW-24,22,"AttackEffects",ModConfig.attackEffectsEnabled,mouseX,mouseY,justClicked)) ModConfig.attackEffectsEnabled=!ModConfig.attackEffectsEnabled;
                 y+=26;
                 String[] effects={"Plasma","Sparks","Wave","Slash"};
                 if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%4;
+
+            } else if(visualPage==2) {
+                if(drawToggle(context,mainX+12,y,panelW-24,22,"ESP",ModConfig.espEnabled,mouseX,mouseY,justClicked)) ModConfig.espEnabled=!ModConfig.espEnabled;
+                y+=24;
+                if(drawToggle(context,mainX+12,y,panelW-24,20,"Players",ModConfig.espPlayers,mouseX,mouseY,justClicked)) ModConfig.espPlayers=!ModConfig.espPlayers;
+                y+=22;
+                if(drawToggle(context,mainX+12,y,panelW-24,20,"Mobs",ModConfig.espMobs,mouseX,mouseY,justClicked)) ModConfig.espMobs=!ModConfig.espMobs;
+                y+=24;
+                if(drawToggle(context,mainX+12,y,panelW-24,22,"BlockESP",ModConfig.blockEspEnabled,mouseX,mouseY,justClicked)) ModConfig.blockEspEnabled=!ModConfig.blockEspEnabled;
+                y+=24;
+                if(drawButton(context,mainX+12,y,panelW-24,20,"Blocks ("+ModConfig.espBlocks.size()+")",mouseX,mouseY,justClicked)) { wasMouseDown=true; client.setScreen(new BlockPickerScreen(this)); return; }
+                y+=22;
+                ModConfig.blockEspRadius=drawSlider(context,mainX+12,y,panelW-24,20,"Scan radius","",4,32,ModConfig.blockEspRadius,mouseX,mouseY,isMouseDown);
+                y+=24;
+                if(drawToggle(context,mainX+12,y,panelW-24,22,"FullBright",ModConfig.fullBrightEnabled,mouseX,mouseY,justClicked)) ModConfig.fullBrightEnabled=!ModConfig.fullBrightEnabled;
+            } else {
+                ModConfig.visualHue=drawSlider(context,mainX+12,y,panelW-24,20,"Color hue","°",0,359,ModConfig.visualHue,mouseX,mouseY,isMouseDown);
+                y+=26;
+                ModConfig.visualAlpha=drawSlider(context,mainX+12,y,panelW-24,20,"Opacity","%",10,100,ModConfig.visualAlpha,mouseX,mouseY,isMouseDown);
+                y+=26;
+                ModConfig.visualSize=drawSlider(context,mainX+12,y,panelW-24,20,"Size","%",50,180,ModConfig.visualSize,mouseX,mouseY,isMouseDown);
+                y+=26;
+                ModConfig.visualSpeed=drawSlider(context,mainX+12,y,panelW-24,20,"Rotation speed","%",10,200,ModConfig.visualSpeed,mouseX,mouseY,isMouseDown);
+                y+=26;
+                ModConfig.visualGlow=drawSlider(context,mainX+12,y,panelW-24,20,"Glow","%",0,100,ModConfig.visualGlow,mouseX,mouseY,isMouseDown);
 
             }
         } else if (!secretUnlocked || !compact) {
@@ -154,9 +179,9 @@ public class FastModScreen extends Screen {
         if (secretUnlocked && !visualsTab) {
             int secX = compact ? (this.width-panelW)/2 : this.width/2+8;
             int secY = Math.max(compact ? 32 : 4, (this.height-secretH)/2);
-            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/6");
-            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+5)%6;
-            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%6;
+            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/7");
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+6)%7;
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%7;
 
             int sy = secY + 28;
             if (page == 0) {
@@ -205,8 +230,8 @@ public class FastModScreen extends Screen {
                 if (ModConfig.discordRpcEnabled) com.fastmod.DiscordRpcManager.start(); else com.fastmod.DiscordRpcManager.stop();
                 ModConfig.save();
             }
-            } else if (page == 1 || page == 5) {
-                int from=page==1?0:7, to=Math.min(page==1?7:ModConfig.BIND_NAMES.length,ModConfig.BIND_NAMES.length);
+            } else if (page == 1 || page == 5 || page == 6) {
+                int from=page==1?0:page==5?7:14, to=Math.min(from+7,ModConfig.BIND_NAMES.length);
                 for (int i=from;i<to;i++) {
                     if (drawButton(context,secX+12,sy,panelW-24,20,ModConfig.BIND_NAMES[i]+": "+(waitingForBind==i?"...":getKeyName(ModConfig.getBind(i))),mouseX,mouseY,justClicked))
                         waitingForBind=i;
