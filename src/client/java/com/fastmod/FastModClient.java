@@ -5,7 +5,6 @@ import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
 import com.fastmod.module.ElytraFly;
-import com.fastmod.render.KillAuraRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -96,10 +95,11 @@ public class FastModClient implements ClientModInitializer {
 
     private int extraDelayTicks = 0;
     private int currentExtraDelay = -1;
-    private int renderTickCounter = 0;
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.render.BlockEspCache.reset();
+        com.fastmod.render.VisualEffects.reset();
         com.fastmod.module.ScrollZoom.reset();
         com.fastmod.module.PracticeAim.reset();
         com.fastmod.module.Ldac.release();
@@ -114,6 +114,7 @@ public class FastModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModConfig.load();
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(com.fastmod.render.NeonWorldRenderer::render);
         if (ModConfig.discordRpcEnabled) DiscordRpcManager.start();
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
 
@@ -167,6 +168,7 @@ public class FastModClient implements ClientModInitializer {
             if (client.player == null || client.world == null || client.interactionManager == null) return;
             tickMacros(client);
             com.fastmod.render.VisualEffects.tick(client);
+            com.fastmod.render.BlockEspCache.tick(client);
             com.fastmod.module.Ldac.tick(client);
             if (client.currentScreen != null) {
                 AutoParkour.tick(client);
@@ -194,6 +196,9 @@ public class FastModClient implements ClientModInitializer {
                         case 11 -> ModConfig.attackEffectsEnabled = !ModConfig.attackEffectsEnabled;
                         case 12 -> ModConfig.zoomEnabled = !ModConfig.zoomEnabled;
                         case 14 -> ModConfig.ldacEnabled = !ModConfig.ldacEnabled;
+                        case 15 -> ModConfig.espEnabled = !ModConfig.espEnabled;
+                        case 16 -> ModConfig.blockEspEnabled = !ModConfig.blockEspEnabled;
+                        case 17 -> ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
@@ -224,30 +229,13 @@ public class FastModClient implements ClientModInitializer {
             AutoParkour.tick(client);
             ElytraFly.tick(client);
             if (!ModConfig.killAuraEnabled) com.fastmod.module.PracticeAim.tick(client);
-            if (ModConfig.chinaHatEnabled && !client.options.getPerspective().isFirstPerson() && client.world.getTime()%3==0) {
-                var p = client.player;
-                double top = p.getY()+p.getHeight()+.28;
-                for (int ring=1;ring<=4;ring++) {
-                    double r=ring*.16;
-                    for(int i=0;i<ring*8;i++) {
-                        double angle=2*Math.PI*i/(ring*8);
-                        client.particleManager.addParticle(net.minecraft.particle.ParticleTypes.WITCH,
-                            p.getX()+Math.cos(angle)*r,top-ring*.065,p.getZ()+Math.sin(angle)*r,0,0,0);
-                    }
-                }
-            }
-
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
             } else {
                 ModConfig.currentTarget = null;
             }
 
-            renderTickCounter++;
-            if (Integer.compare(renderTickCounter, 2) != -1) {
-                KillAuraRenderer.render(client);
-                renderTickCounter = 0;
-            }
+
         });
     }
 
