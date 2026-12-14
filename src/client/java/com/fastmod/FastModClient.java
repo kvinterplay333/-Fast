@@ -101,6 +101,7 @@ public class FastModClient implements ClientModInitializer {
 
     private void resetSession() {
         com.fastmod.module.ScrollZoom.reset();
+        com.fastmod.module.PracticeAim.reset();
         com.fastmod.module.Ldac.release();
         DiscordRpcManager.stop();
         ModConfig.resetWorldSettings();
@@ -153,6 +154,7 @@ public class FastModClient implements ClientModInitializer {
             if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
                 com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
                 rememberTarget(living);
+                com.fastmod.module.PracticeAim.recordHit(living);
             }
             return ActionResult.PASS;
         });
