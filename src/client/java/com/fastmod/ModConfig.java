@@ -47,9 +47,20 @@ public class ModConfig {
     public static int ldacDistance = 128;
     public static boolean jumpCirclesEnabled = false, attackEffectsEnabled = false, zoomEnabled = false;
     public static int attackEffectMode = 0, zoomFov = 70;
+    public static int zoomSmooth = 8, zoomStep = 18;
     public static boolean aimAssistEnabled = false;
     public static int aimRange = 4, aimFov = 60, aimSpeed = 5;
     public static int targetHoldSeconds = 5;
+    public static int aimHoldSeconds = 5;
+    public static boolean aimHostile = true, aimPassive = false, aimPlayers = false, aimLastHitOnly = false;
+    public enum AimMode { FreeAim, LegitAim, Instant360, AdvancedSmooth;
+        public AimMode next() { return values()[(ordinal()+1)%values().length]; }
+    }
+    public enum AimPriority { Angle, Distance, Health;
+        public AimPriority next() { return values()[(ordinal()+1)%values().length]; }
+    }
+    public static AimMode aimMode = AimMode.AdvancedSmooth;
+    public static AimPriority aimPriority = AimPriority.Angle;
     public static boolean chinaHatEnabled = false;
     public static boolean fastUseEnabled = false;
     public static int fastUseDelay = 0; // 0 - 100
@@ -129,7 +140,9 @@ public class ModConfig {
         parkourRadius = 12; parkourDistance = 5; parkourDrop = 1; parkourRise = 1.5; parkourRotation = 180;
         elytraMode = ElytraMode.Boost; elytraBoost = 10;
         aimRange = 4; aimFov = 60; aimSpeed = 5; targetHoldSeconds = 5;
-        attackEffectMode = 0; zoomFov = 30;
+        aimHoldSeconds = 5; aimHostile = true; aimPassive = aimPlayers = aimLastHitOnly = false;
+        aimMode = AimMode.AdvancedSmooth; aimPriority = AimPriority.Angle;
+        attackEffectMode = 0; zoomFov = 70; zoomSmooth = 8; zoomStep = 18;
         for(int i=2;i<BIND_NAMES.length;i++) setBind(i, GLFW.GLFW_KEY_UNKNOWN);
         macros.clear();
         currentTarget = lockedTarget = null; lockExpireTime = 0;
