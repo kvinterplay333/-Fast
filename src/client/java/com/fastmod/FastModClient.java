@@ -49,6 +49,9 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ModConfig.lockedTarget = null;
+            ModConfig.currentTarget = null;
+            extraDelayTicks = currentExtraDelay = 0;
             DiscordRpcManager.updatePresence("В главном меню");
         });
 
@@ -64,7 +67,7 @@ public class FastModClient implements ClientModInitializer {
         ));
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (entity instanceof LivingEntity living && living != player) {
+            if (player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
                 ModConfig.lockedTarget = living;
                 ModConfig.lockExpireTime = System.currentTimeMillis() + 5000L;
             }
@@ -109,7 +112,7 @@ public class FastModClient implements ClientModInitializer {
             AutoParkour.tick(client);
             ElytraFly.tick(client);
 
-            if (ModConfig.killAuraEnabled) {
+            if (ModConfig.killAuraEnabled && !client.isPaused() && !client.player.isSpectator() && client.player.isAlive()) {
                 handleKillAura(client);
             } else {
                 ModConfig.currentTarget = null;
@@ -140,18 +143,11 @@ public class FastModClient implements ClientModInitializer {
 
         boolean canCrit = !client.player.isOnGround()
                 && Double.compare(client.player.fallDistance, 0.0) == 1
-
                 && !client.player.isClimbing()
                 && !client.player.isTouchingWater();
 
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
         if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit) return;
-
-        if (ModConfig.noiseLevel == 3 && !ModConfig.silentEnabled && Integer.compare(random.nextInt(100), 22) == -1) {
-            client.player.swingHand(Hand.MAIN_HAND);
-            resetDelay();
-            return;
-        }
 
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
@@ -171,32 +167,31 @@ public class FastModClient implements ClientModInitializer {
 
     private LivingEntity findTarget(MinecraftClient client) {
         if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
-            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive()) {
-                double dist = client.player.distanceTo(ModConfig.lockedTarget);
-                if (Double.compare(dist, ModConfig.killAuraRange) != 1 && (ModConfig.silentEnabled || isWithinFov(client, ModConfig.lockedTarget, ModConfig.killAuraFov))) {
-                    return ModConfig.lockedTarget;
-                }
-            }
-            return null;
+            LivingEntity locked = ModConfig.lockedTarget;
+            return locked != null && isValidTarget(client, locked) ? locked : null;
         }
 
         LivingEntity closest = null;
-        double closestDist = ModConfig.killAuraRange;
-
+        double closestDist = Double.POSITIVE_INFINITY;
         for (Entity entity : client.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (living == client.player || !living.isAlive()) continue;
-            if (!matchesFilter(living)) continue;
-
+            if (!(entity instanceof LivingEntity living) || !matchesFilter(living)) continue;
             double dist = client.player.distanceTo(living);
-            if (Double.compare(dist, closestDist) == 1) continue;
-
-            if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
+            if (dist < closestDist && isValidTarget(client, living)) {
                 closest = living;
                 closestDist = dist;
             }
         }
         return closest;
+    }
+
+    private boolean isValidTarget(MinecraftClient client, LivingEntity target) {
+        return target != client.player && target.isAlive() && !target.isRemoved()
+                && !target.isSpectator() && target.canHit()
+                && client.world.getEntityById(target.getId()) == target
+                && client.player.distanceTo(target) <= ModConfig.killAuraRange
+                && client.player.canInteractWithEntity(target, 0.0)
+                && isWithinFov(client, target, ModConfig.effectiveFov())
+                && client.player.canSee(target);
     }
 
     private boolean matchesFilter(LivingEntity entity) {

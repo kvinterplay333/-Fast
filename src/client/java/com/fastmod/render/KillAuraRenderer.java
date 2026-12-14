@@ -17,7 +17,7 @@ public class KillAuraRenderer {
             double playerZ = client.player.getZ();
             double radius = ModConfig.killAuraRange;
 
-            int fov = ModConfig.killAuraFov;
+            int fov = ModConfig.effectiveFov();
             int points = Math.max(6, fov / 8);
 
             // Направление взгляда игрока в радианах

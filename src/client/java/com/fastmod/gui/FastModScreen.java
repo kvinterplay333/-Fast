@@ -110,7 +110,7 @@ public class FastModScreen extends Screen {
             }
 
             sy += 22;
-            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Silent", ModConfig.silentEnabled, mouseX, mouseY, justClicked)) {
+            if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Silent (360°)", ModConfig.silentEnabled, mouseX, mouseY, justClicked)) {
                 ModConfig.silentEnabled = !ModConfig.silentEnabled;
             }
 

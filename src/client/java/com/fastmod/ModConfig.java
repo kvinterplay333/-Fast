@@ -15,7 +15,7 @@ public class ModConfig {
     public static boolean killAuraEnabled = false;
     public static int killAuraFov = 180; // 1 - 360 градусов
     public static double killAuraRange = 3.8;
-    public static int noiseLevel = 1; // 1 - точно, 2 - задержки, 3 - как человек (промахи)
+    public static int noiseLevel = 1; // Дополнительная задержка в тиках: 1 → 0, 2 → 0–2, 3 → 1–4
     public static boolean silentEnabled = false;
     public static boolean visualsEnabled = true;
     public static boolean targetEspEnabled = true;
@@ -34,6 +34,10 @@ public class ModConfig {
     public static LivingEntity currentTarget = null;
     public static LivingEntity lockedTarget = null;
     public static long lockExpireTime = 0L;
+
+    public static int effectiveFov() {
+        return silentEnabled ? 360 : killAuraFov;
+    }
 
     public enum PvpMode {
         CRITS_ONLY("Только криты"),
