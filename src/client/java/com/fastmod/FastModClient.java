@@ -235,7 +235,7 @@ public class FastModClient implements ClientModInitializer {
 
             AutoParkour.tick(client);
             ElytraFly.tick(client);
-            if (!ModConfig.killAuraEnabled) com.fastmod.module.PracticeAim.tick(client);
+            com.fastmod.module.PracticeAim.tick(client);
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
             } else {
