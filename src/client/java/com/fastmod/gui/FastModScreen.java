@@ -144,7 +144,11 @@ public class FastModScreen extends Screen {
             y+=36;
             if(drawToggle(context,mainX+12,y,panelW-24,22,"Zoom (C)",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
             y+=24;
-            ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,20,"Start FOV","°",1,70,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
+            ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,20,"Start FOV","°",1,120,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
+            y+=24;
+            int sw=(panelW-28)/2;
+            ModConfig.zoomSmooth=drawSlider(context,mainX+12,y,sw,20,"Speed","",1,20,ModConfig.zoomSmooth,mouseX,mouseY,isMouseDown);
+            ModConfig.zoomStep=drawSlider(context,mainX+16+sw,y,panelW-28-sw,20,"Step","%",5,40,ModConfig.zoomStep,mouseX,mouseY,isMouseDown);
         }
 
         if (secretUnlocked && !visualsTab) {
@@ -233,17 +237,30 @@ public class FastModScreen extends Screen {
             } else if (page == 3) {
                 int rise = drawSlider(context,secX+12,sy,panelW-24,18,"Подъём × 0.5","",0,3,(int)Math.round(ModConfig.parkourRise*2),mouseX,mouseY,isMouseDown);
                 ModConfig.parkourRise = rise / 2.0;
+                sy+=24;
+                ModConfig.targetHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"KillAura hold"," s",0,30,ModConfig.targetHoldSeconds,mouseX,mouseY,isMouseDown);
             } else {
-                if(drawToggle(context,secX+12,sy,panelW-24,22,"AimAssist (PvE)",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
-                sy+=26;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"AimAssist",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
+                sy+=22;
+                if(drawButton(context,secX+12,sy,panelW-24,20,"Mode: "+ModConfig.aimMode,mouseX,mouseY,justClicked)) ModConfig.aimMode=ModConfig.aimMode.next();
+                sy+=22;
+                if(drawButton(context,secX+12,sy,panelW-24,20,"Priority: "+ModConfig.aimPriority,mouseX,mouseY,justClicked)) ModConfig.aimPriority=ModConfig.aimPriority.next();
+                sy+=22;
                 ModConfig.aimRange=drawSlider(context,secX+12,sy,panelW-24,20,"Range","",1,6,ModConfig.aimRange,mouseX,mouseY,isMouseDown);
-                sy+=24;
-                ModConfig.aimFov=drawSlider(context,secX+12,sy,panelW-24,20,"FOV","°",20,180,ModConfig.aimFov,mouseX,mouseY,isMouseDown);
-                sy+=24;
+                sy+=22;
+                ModConfig.aimFov=drawSlider(context,secX+12,sy,panelW-24,20,"FOV","°",20,360,ModConfig.aimFov,mouseX,mouseY,isMouseDown);
+                sy+=22;
                 ModConfig.aimSpeed=drawSlider(context,secX+12,sy,panelW-24,20,"Speed","",1,15,ModConfig.aimSpeed,mouseX,mouseY,isMouseDown);
-                sy+=24;
-                ModConfig.targetHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"Target hold"," s",0,30,ModConfig.targetHoldSeconds,mouseX,mouseY,isMouseDown);
-                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Hold attack to aim at mobs"),secX+panelW/2,sy+28,0xFFCFC5DF);
+                sy+=22;
+                ModConfig.aimHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"Target hold"," s",1,30,ModConfig.aimHoldSeconds,mouseX,mouseY,isMouseDown);
+                sy+=22;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Hostile mobs",ModConfig.aimHostile,mouseX,mouseY,justClicked)) ModConfig.aimHostile=!ModConfig.aimHostile;
+                sy+=22;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Passive mobs",ModConfig.aimPassive,mouseX,mouseY,justClicked)) ModConfig.aimPassive=!ModConfig.aimPassive;
+                sy+=22;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Players",ModConfig.aimPlayers,mouseX,mouseY,justClicked)) ModConfig.aimPlayers=!ModConfig.aimPlayers;
+                sy+=22;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Last hit only",ModConfig.aimLastHitOnly,mouseX,mouseY,justClicked)) ModConfig.aimLastHitOnly=!ModConfig.aimLastHitOnly;
             }
         }
 
