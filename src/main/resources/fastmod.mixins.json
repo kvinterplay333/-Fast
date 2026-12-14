@@ -13,7 +13,7 @@
     "TitleThemeMixin",
     "WorldSkyMixin",
     "WorldFogMixin",
-    "StudioBackdropMixin",
+    "TitleButtonMixin",
     "RecordNoticeMixin",
     "LightmapFullBrightMixin"
   ],
