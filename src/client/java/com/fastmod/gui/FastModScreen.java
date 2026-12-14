@@ -70,7 +70,7 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 1 ? 184 : secretUnlocked ? 162 : 150) : 242;
+        int mainH = visualsTab ? (visualPage == 1 ? 122 : secretUnlocked ? 162 : 150) : 270;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
@@ -122,10 +122,7 @@ public class FastModScreen extends Screen {
                 y+=26;
                 String[] effects={"Plasma","Sparks","Wave","Slash"};
                 if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%4;
-                y+=24;
-                if(drawToggle(context,mainX+12,y,panelW-24,22,"Zoom (C)",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
-                y+=26;
-                ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,20,"Zoom FOV","°",10,70,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
+
             }
         } else if (!secretUnlocked || !compact) {
             drawGlassPanel(context, mainX, mainY, panelW, mainH, "Main");
@@ -142,11 +139,12 @@ public class FastModScreen extends Screen {
             y+=26;
             if(drawToggle(context,mainX+12,y,panelW-24,22,"Ldac",ModConfig.ldacEnabled,mouseX,mouseY,justClicked)) ModConfig.ldacEnabled=!ModConfig.ldacEnabled;
             y+=24;
-            if(drawButton(context,mainX+12,y,panelW-24,20,ModConfig.ldacHorizon?"Mode: Horizon":"Mode: Chunks+",mouseX,mouseY,justClicked)) ModConfig.ldacHorizon=!ModConfig.ldacHorizon;
-            y+=24;
-            if(ModConfig.ldacHorizon) ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"LOD radius"," ch",1,7200,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
-            else ModConfig.ldacChunksDistance=drawSlider(context,mainX+12,y,panelW-24,20,"Chunk radius"," ch",2,512,ModConfig.ldacChunksDistance,mouseX,mouseY,isMouseDown);
+            ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"Horizon radius"," ch",1,7200,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
             context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+23,0xFFCFC5DF);
+            y+=36;
+            if(drawToggle(context,mainX+12,y,panelW-24,22,"Zoom (C)",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
+            y+=24;
+            ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,20,"Start FOV","°",1,70,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
         }
 
         if (secretUnlocked && !visualsTab) {
