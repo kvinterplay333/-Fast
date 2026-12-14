@@ -71,7 +71,7 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 0 ? (secretUnlocked ? 162 : 150) : 122) : 308;
+        int mainH = visualsTab ? (visualPage == 0 ? (secretUnlocked ? 162 : 150) : 122) : 268;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
