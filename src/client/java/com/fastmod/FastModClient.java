@@ -100,6 +100,7 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.module.ScrollZoom.reset();
         com.fastmod.module.Ldac.release();
         DiscordRpcManager.stop();
         ModConfig.resetWorldSettings();
