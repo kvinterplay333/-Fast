@@ -6,8 +6,7 @@
   "client": [
     "MinecraftClientAccessor",
     "ClientPlayerInteractionManagerAccessor",
-    "GameRendererSaturationMixin",
-    "GameOptionsLdacMixin"
+    "GameRendererSaturationMixin"
   ],
   "injectors": {
     "defaultRequire": 1
