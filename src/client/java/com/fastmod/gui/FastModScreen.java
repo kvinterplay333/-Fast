@@ -17,6 +17,7 @@ public class FastModScreen extends Screen {
     private boolean wasLeft, wasRight;
     private boolean visualsTab;
     private int visualPage;
+    private int staffPage;
     private final long openedAt = System.nanoTime();
     private static final int ACCENT = 0xFFA879F3;
 
@@ -59,8 +60,8 @@ public class FastModScreen extends Screen {
                     } else {
                         setBind(waitingForBind, key);
                     }
+                    if(waitingForBind<2) ModConfig.save();
                     waitingForBind = -1;
-                    ModConfig.save();
                     break;
                 }
             }
@@ -70,14 +71,14 @@ public class FastModScreen extends Screen {
         boolean justClicked = isMouseDown && !wasMouseDown;
 
         int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 0 ? (secretUnlocked ? 162 : 150) : visualPage == 1 ? 122 : visualPage == 2 ? 216 : 170) : 290;
+        int mainH = visualsTab ? (visualPage == 0 ? (secretUnlocked ? 162 : 150) : 122) : 308;
         int secretH = 278;
         boolean compact = this.width < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
         if (secretUnlocked && !visualsTab && waitingForBind < 0) {
-            if (left && !wasLeft) page = (page + 6) % 7;
-            if (right && !wasRight) page = (page + 1) % 7;
+            if (left && !wasLeft) page = (page + 9) % 10;
+            if (right && !wasRight) page = (page + 1) % 10;
         }
         wasLeft = left; wasRight = right;
 
@@ -101,8 +102,8 @@ public class FastModScreen extends Screen {
         }
 
         if (visualsTab) {
-            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals  "+(visualPage+1)+"/4");
-            if(drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,justClicked)) visualPage=(visualPage+3)%4;
+            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals  "+(visualPage+1)+"/2");
+            if(drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
             if(drawButton(context,mainX+panelW-28,mainY+6,20,16,">",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
             int y = mainY+32;
             if(visualPage==0) {
@@ -123,65 +124,44 @@ public class FastModScreen extends Screen {
                 String[] effects={"Plasma","Sparks","Wave","Slash"};
                 if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%4;
 
-            } else if(visualPage==2) {
-                if(drawToggle(context,mainX+12,y,panelW-24,22,"ESP",ModConfig.espEnabled,mouseX,mouseY,justClicked)) ModConfig.espEnabled=!ModConfig.espEnabled;
-                y+=24;
-                if(drawToggle(context,mainX+12,y,panelW-24,20,"Players",ModConfig.espPlayers,mouseX,mouseY,justClicked)) ModConfig.espPlayers=!ModConfig.espPlayers;
-                y+=22;
-                if(drawToggle(context,mainX+12,y,panelW-24,20,"Mobs",ModConfig.espMobs,mouseX,mouseY,justClicked)) ModConfig.espMobs=!ModConfig.espMobs;
-                y+=24;
-                if(drawToggle(context,mainX+12,y,panelW-24,22,"BlockESP",ModConfig.blockEspEnabled,mouseX,mouseY,justClicked)) ModConfig.blockEspEnabled=!ModConfig.blockEspEnabled;
-                y+=24;
-                if(drawButton(context,mainX+12,y,panelW-24,20,"Blocks ("+ModConfig.espBlocks.size()+")",mouseX,mouseY,justClicked)) { wasMouseDown=true; client.setScreen(new BlockPickerScreen(this)); return; }
-                y+=22;
-                ModConfig.blockEspRadius=drawSlider(context,mainX+12,y,panelW-24,20,"Scan radius","",4,32,ModConfig.blockEspRadius,mouseX,mouseY,isMouseDown);
-                y+=24;
-                if(drawToggle(context,mainX+12,y,panelW-24,22,"FullBright",ModConfig.fullBrightEnabled,mouseX,mouseY,justClicked)) ModConfig.fullBrightEnabled=!ModConfig.fullBrightEnabled;
-            } else {
-                ModConfig.visualHue=drawSlider(context,mainX+12,y,panelW-24,20,"Color hue","°",0,359,ModConfig.visualHue,mouseX,mouseY,isMouseDown);
-                y+=26;
-                ModConfig.visualAlpha=drawSlider(context,mainX+12,y,panelW-24,20,"Opacity","%",10,100,ModConfig.visualAlpha,mouseX,mouseY,isMouseDown);
-                y+=26;
-                ModConfig.visualSize=drawSlider(context,mainX+12,y,panelW-24,20,"Size","%",50,180,ModConfig.visualSize,mouseX,mouseY,isMouseDown);
-                y+=26;
-                ModConfig.visualSpeed=drawSlider(context,mainX+12,y,panelW-24,20,"Rotation speed","%",10,200,ModConfig.visualSpeed,mouseX,mouseY,isMouseDown);
-                y+=26;
-                ModConfig.visualGlow=drawSlider(context,mainX+12,y,panelW-24,20,"Glow","%",0,100,ModConfig.visualGlow,mouseX,mouseY,isMouseDown);
 
             }
         } else if (!secretUnlocked || !compact) {
             drawGlassPanel(context, mainX, mainY, panelW, mainH, "Main");
-            int y = mainY + 30;
-            if (drawToggle(context, mainX+12,y,panelW-24,24,"FastPlace",ModConfig.fastUseEnabled,mouseX,mouseY,justClicked))
-                ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
-            y += 26;
-            ModConfig.fastUseDelay = drawSlider(context,mainX+12,y,panelW-24,20,"Задержка"," т.",0,100,ModConfig.fastUseDelay,mouseX,mouseY,isMouseDown);
-            y += 27;
-            if (drawToggle(context,mainX+12,y,panelW-24,24,"FastBreak",ModConfig.fastBreakEnabled,mouseX,mouseY,justClicked))
-                ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
-            y += 26;
-            ModConfig.fastBreakDelay = drawSlider(context,mainX+12,y,panelW-24,20,"Задержка"," т.",0,100,ModConfig.fastBreakDelay,mouseX,mouseY,isMouseDown);
-            y+=26;
-            if(drawToggle(context,mainX+12,y,panelW-24,22,"Ldac",ModConfig.ldacEnabled,mouseX,mouseY,justClicked)) ModConfig.ldacEnabled=!ModConfig.ldacEnabled;
-            y+=24;
-            ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,20,"Horizon radius"," ch",1,7200,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
-            context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+23,0xFFCFC5DF);
-            y+=36;
-            if(drawToggle(context,mainX+12,y,panelW-24,22,"Zoom (C)",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
-            y+=24;
-            ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,20,"Start FOV","°",1,120,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
-            y+=24;
+            int y=mainY+30;
+            if(drawToggle(context,mainX+12,y,panelW-24,18,"FastPlace",ModConfig.fastUseEnabled,mouseX,mouseY,justClicked)) ModConfig.fastUseEnabled=!ModConfig.fastUseEnabled;
+            y+=20;
+            if(drawButton(context,mainX+12,y,panelW-24,16,"Bind: "+(waitingForBind==0?"...":getKeyName(ModConfig.getBind(0))),mouseX,mouseY,justClicked)) waitingForBind=0;
+            y+=18;
+            ModConfig.fastUseDelay=drawSlider(context,mainX+12,y,panelW-24,18,"Задержка"," т.",0,100,ModConfig.fastUseDelay,mouseX,mouseY,isMouseDown);
+            y+=21;
+            if(drawToggle(context,mainX+12,y,panelW-24,18,"FastBreak",ModConfig.fastBreakEnabled,mouseX,mouseY,justClicked)) ModConfig.fastBreakEnabled=!ModConfig.fastBreakEnabled;
+            y+=20;
+            if(drawButton(context,mainX+12,y,panelW-24,16,"Bind: "+(waitingForBind==1?"...":getKeyName(ModConfig.getBind(1))),mouseX,mouseY,justClicked)) waitingForBind=1;
+            y+=18;
+            ModConfig.fastBreakDelay=drawSlider(context,mainX+12,y,panelW-24,18,"Задержка"," т.",0,100,ModConfig.fastBreakDelay,mouseX,mouseY,isMouseDown);
+            y+=21;
+            if(drawToggle(context,mainX+12,y,panelW-24,18,"Ldac",ModConfig.ldacEnabled,mouseX,mouseY,justClicked)) ModConfig.ldacEnabled=!ModConfig.ldacEnabled;
+            y+=20;
+            ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,18,"Horizon radius"," ch",1,7200,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
+            context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+20,0xFFCFC5DF);
+            y+=31;
+            if(drawToggle(context,mainX+12,y,panelW-24,18,"Zoom (C)",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
+            y+=20;
+            ModConfig.zoomFov=drawSlider(context,mainX+12,y,panelW-24,18,"Start FOV","°",1,120,ModConfig.zoomFov,mouseX,mouseY,isMouseDown);
+            y+=20;
             int sw=(panelW-28)/2;
-            ModConfig.zoomSmooth=drawSlider(context,mainX+12,y,sw,20,"Speed","",1,20,ModConfig.zoomSmooth,mouseX,mouseY,isMouseDown);
-            ModConfig.zoomStep=drawSlider(context,mainX+16+sw,y,panelW-28-sw,20,"Step","%",5,40,ModConfig.zoomStep,mouseX,mouseY,isMouseDown);
+            ModConfig.zoomSmooth=drawSlider(context,mainX+12,y,sw,18,"Speed","",1,20,ModConfig.zoomSmooth,mouseX,mouseY,isMouseDown);
+            ModConfig.zoomStep=drawSlider(context,mainX+16+sw,y,panelW-28-sw,18,"Step","%",5,40,ModConfig.zoomStep,mouseX,mouseY,isMouseDown);
+
         }
 
         if (secretUnlocked && !visualsTab) {
             int secX = compact ? (this.width-panelW)/2 : this.width/2+8;
             int secY = Math.max(compact ? 32 : 4, (this.height-secretH)/2);
-            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/7");
-            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+6)%7;
-            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%7;
+            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/10");
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+9)%10;
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%10;
 
             int sy = secY + 28;
             if (page == 0) {
@@ -231,7 +211,7 @@ public class FastModScreen extends Screen {
                 ModConfig.save();
             }
             } else if (page == 1 || page == 5 || page == 6) {
-                int from=page==1?0:page==5?7:14, to=Math.min(from+7,ModConfig.BIND_NAMES.length);
+                int from=page==1?2:page==5?7:14, to=Math.min(page==1?7:from+7,ModConfig.BIND_NAMES.length);
                 for (int i=from;i<to;i++) {
                     if (drawButton(context,secX+12,sy,panelW-24,20,ModConfig.BIND_NAMES[i]+": "+(waitingForBind==i?"...":getKeyName(ModConfig.getBind(i))),mouseX,mouseY,justClicked))
                         waitingForBind=i;
@@ -264,6 +244,52 @@ public class FastModScreen extends Screen {
                 ModConfig.parkourRise = rise / 2.0;
                 sy+=24;
                 ModConfig.targetHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"KillAura hold"," s",0,30,ModConfig.targetHoldSeconds,mouseX,mouseY,isMouseDown);
+            } else if(page==7) {
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"ESP",ModConfig.espEnabled,mouseX,mouseY,justClicked)) ModConfig.espEnabled=!ModConfig.espEnabled;
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Players",ModConfig.espPlayers,mouseX,mouseY,justClicked)) ModConfig.espPlayers=!ModConfig.espPlayers;
+                sy+=22;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Mobs",ModConfig.espMobs,mouseX,mouseY,justClicked)) ModConfig.espMobs=!ModConfig.espMobs;
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"BlockESP",ModConfig.blockEspEnabled,mouseX,mouseY,justClicked)) ModConfig.blockEspEnabled=!ModConfig.blockEspEnabled;
+                sy+=24;
+                if(drawButton(context,secX+12,sy,panelW-24,20,"Blocks ("+ModConfig.espBlocks.size()+")",mouseX,mouseY,justClicked)) { wasMouseDown=true; client.setScreen(new BlockPickerScreen(this)); return; }
+                sy+=22;
+                ModConfig.blockEspRadius=drawSlider(context,secX+12,sy,panelW-24,20,"Scan radius","",4,32,ModConfig.blockEspRadius,mouseX,mouseY,isMouseDown);
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"FullBright",ModConfig.fullBrightEnabled,mouseX,mouseY,justClicked)) ModConfig.fullBrightEnabled=!ModConfig.fullBrightEnabled;
+            } else if(page==8) {
+                ModConfig.visualHue=drawSlider(context,secX+12,sy,panelW-24,20,"Color hue","°",0,359,ModConfig.visualHue,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                ModConfig.visualAlpha=drawSlider(context,secX+12,sy,panelW-24,20,"Opacity","%",10,100,ModConfig.visualAlpha,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                ModConfig.visualSize=drawSlider(context,secX+12,sy,panelW-24,20,"Size","%",50,180,ModConfig.visualSize,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                ModConfig.visualSpeed=drawSlider(context,secX+12,sy,panelW-24,20,"Rotation speed","%",10,200,ModConfig.visualSpeed,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                ModConfig.visualGlow=drawSlider(context,secX+12,sy,panelW-24,20,"Glow","%",0,100,ModConfig.visualGlow,mouseX,mouseY,isMouseDown);
+            } else if(page==9) {
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"StaffList",ModConfig.staffListEnabled,mouseX,mouseY,justClicked)) ModConfig.staffListEnabled=!ModConfig.staffListEnabled;
+                sy+=26;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("GM3 / Unlisted (not proof of vanish)"),secX+panelW/2,sy,0xFFCFC5DF);
+                sy+=16;
+                var rows=com.fastmod.module.StaffList.rows();
+                int pages=Math.max(1,(rows.size()+7)/8);
+                staffPage=Math.clamp(staffPage,0,pages-1);
+                for(int n=staffPage*8;n<Math.min(rows.size(),staffPage*8+8);n++){
+                    var row=rows.get(n);
+                    rounded(context,secX+12,sy,panelW-24,17,4,0xFF292532);
+                    String name=textRenderer.trimToWidth(row.name(),Math.max(20,panelW-120));
+                    context.drawTextWithShadow(textRenderer,Text.literal(name),secX+16,sy+4,0xFFFFFFFF);
+                    String status=row.status();
+                    context.drawTextWithShadow(textRenderer,Text.literal(status),secX+panelW-16-textRenderer.getWidth(status),sy+4,row.spectator()?ACCENT:0xFFFFC276);
+                    sy+=19;
+                }
+                if(rows.isEmpty()) context.drawCenteredTextWithShadow(textRenderer,Text.literal(ModConfig.staffListEnabled?"No reported anomalies":"Disabled"),secX+panelW/2,sy+8,0xFFCFC5DF);
+                int foot=secY+secretH-26;
+                if(drawButton(context,secX+12,foot,26,18,"<",mouseX,mouseY,justClicked)) staffPage=Math.max(0,staffPage-1);
+                if(drawButton(context,secX+panelW-38,foot,26,18,">",mouseX,mouseY,justClicked)) staffPage=Math.min(pages-1,staffPage+1);
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal((staffPage+1)+"/"+pages+" | "+rows.size()),secX+panelW/2,foot+5,0xFFCFC5DF);
             } else {
                 if(drawToggle(context,secX+12,sy,panelW-24,20,"AimAssist",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
                 sy+=22;
