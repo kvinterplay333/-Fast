@@ -9,6 +9,10 @@
     "GameRendererSaturationMixin",
     "GameRendererAimMixin",
     "MouseZoomMixin",
+    "HandsMixin",
+    "TitleThemeMixin",
+    "StudioBackdropMixin",
+    "RecordNoticeMixin",
     "LightmapFullBrightMixin"
   ],
   "injectors": {

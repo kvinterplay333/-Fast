@@ -101,14 +101,14 @@ public class ModConfig {
     public static ElytraMode elytraMode = ElytraMode.Boost;
     public static int elytraBoost = 10; // 1 - 50
 
-    // All non-persistent module bindings start unassigned.
+    // Studio restores the saved bindings after world reset.
     public static int killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int fastUseKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int fastBreakKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList"};
+    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD"};
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 

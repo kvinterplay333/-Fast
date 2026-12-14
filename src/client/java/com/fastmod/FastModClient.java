@@ -1,6 +1,7 @@
 package com.fastmod;
 
 import com.fastmod.gui.FastModScreen;
+import com.fastmod.gui.Studio;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
@@ -51,8 +52,13 @@ public class FastModClient implements ClientModInitializer {
     private boolean handleLocalCommand(String message) {
         String[] parts = message.trim().split("\\s+", 2);
         String action = parts[0].toLowerCase(java.util.Locale.ROOT);
+        if(action.equals(".layout")){
+            feedback("Чат: левый Alt + ЛКМ для перемещения, удерживай = или - для масштаба.");
+            return true;
+        }
         if (action.equals(".help")) {
-            feedback(".bind <FastPlace|FastBreak> <key|none>");
+            feedback(".layout — редактор HUD");
+            feedback(".bind <module> <key|none>");
             feedback(".macro </command> <key>  |  .macro none <key>");
             return true;
         }
@@ -64,11 +70,12 @@ public class FastModClient implements ClientModInitializer {
         int key = parseKey(args.substring(split + 1));
         if (key == -2) { feedback("Unknown or reserved key"); return true; }
         if (action.equals(".bind")) {
-            switch (value.toLowerCase(java.util.Locale.ROOT)) {
-                case "fastplace" -> ModConfig.fastUseKey = key;
-                case "fastbreak", "fastbreake" -> ModConfig.fastBreakKey = key;
-                default -> { feedback("Available modules: FastPlace, FastBreak"); return true; }
-            }
+            int index=-1;
+            for(int i=0;i<ModConfig.BIND_NAMES.length;i++)
+                if(ModConfig.BIND_NAMES[i].equalsIgnoreCase(value)) index=i;
+            if(index<0){feedback("Unknown module");return true;}
+            ModConfig.setBind(index,key);
+            Studio.save();
         } else {
             if (key < 0) { feedback("Specify a valid macro key"); return true; }
             if (value.equalsIgnoreCase("none")) ModConfig.macros.remove(key);
@@ -77,7 +84,7 @@ public class FastModClient implements ClientModInitializer {
             macroPressed.add(key);
         }
         ModConfig.save();
-        feedback("Saved: " + value + " " + args.substring(split + 1));
+        feedback("Set: " + value + " " + args.substring(split + 1));
         return true;
     }
 
@@ -106,6 +113,8 @@ public class FastModClient implements ClientModInitializer {
         com.fastmod.module.Ldac.release();
         DiscordRpcManager.stop();
         ModConfig.resetWorldSettings();
+        Studio.sessionReset();
+        Studio.read(0);
         macroPressed.clear();
         java.util.Arrays.fill(bindPressed, false);
         extraDelayTicks=0;
@@ -115,6 +124,8 @@ public class FastModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModConfig.load();
+        Studio.read(0);
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.util.Identifier.of("fastmod","studio"),Studio::hud);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(com.fastmod.render.NeonWorldRenderer::render);
         if (ModConfig.discordRpcEnabled) DiscordRpcManager.start();
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
@@ -129,6 +140,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            Studio.save();
             AutoParkour.release(client);
             com.fastmod.render.VisualEffects.reset();
             ModConfig.currentTarget = null;
@@ -142,6 +154,7 @@ public class FastModClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             com.fastmod.module.Ldac.release();
             ModConfig.save();
+            Studio.save();
             DiscordRpcManager.stop();
         });
 
@@ -171,6 +184,7 @@ public class FastModClient implements ClientModInitializer {
             com.fastmod.render.VisualEffects.tick(client);
             com.fastmod.render.BlockEspCache.tick(client);
             com.fastmod.module.StaffList.tick(client);
+            Studio.tick(client);
             com.fastmod.module.Ldac.tick(client);
             if (client.currentScreen != null) {
                 for(int i=0;i<bindPressed.length;i++) {
@@ -195,7 +209,7 @@ public class FastModClient implements ClientModInitializer {
                         case 4 -> ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
                         case 5 -> ModConfig.aimAssistEnabled = !ModConfig.aimAssistEnabled;
                         case 6 -> ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
-                        case 7 -> ModConfig.saturation = ModConfig.saturation == 1 ? 2 : 1;
+                        case 7 -> { ModConfig.saturation = ModConfig.saturation == 1 ? 2 : 1; }
                         case 8 -> ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
                         case 9 -> ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
                         case 10 -> ModConfig.jumpCirclesEnabled = !ModConfig.jumpCirclesEnabled;
@@ -206,9 +220,17 @@ public class FastModClient implements ClientModInitializer {
                         case 16 -> ModConfig.blockEspEnabled = !ModConfig.blockEspEnabled;
                         case 17 -> ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
                         case 18 -> ModConfig.staffListEnabled = !ModConfig.staffListEnabled;
+                        default -> {
+                            if(i>=19){
+                                Studio.enabled[i-19]=!Studio.enabled[i-19];
+
+                            }
+                        }
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
+                    if(Studio.persistent(i)) Studio.save();
+                    Studio.notifyUser(ModConfig.BIND_NAMES[i]);
                 }
                 bindPressed[i] = pressed;
             }
