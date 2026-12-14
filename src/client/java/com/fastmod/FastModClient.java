@@ -98,6 +98,7 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.module.StaffList.reset();
         com.fastmod.render.BlockEspCache.reset();
         com.fastmod.render.VisualEffects.reset();
         com.fastmod.module.ScrollZoom.reset();
@@ -169,8 +170,13 @@ public class FastModClient implements ClientModInitializer {
             tickMacros(client);
             com.fastmod.render.VisualEffects.tick(client);
             com.fastmod.render.BlockEspCache.tick(client);
+            com.fastmod.module.StaffList.tick(client);
             com.fastmod.module.Ldac.tick(client);
             if (client.currentScreen != null) {
+                for(int i=0;i<bindPressed.length;i++) {
+                    int key=ModConfig.getBind(i);
+                    bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
+                }
                 AutoParkour.tick(client);
                 ModConfig.currentTarget = null;
                 return;
@@ -199,6 +205,7 @@ public class FastModClient implements ClientModInitializer {
                         case 15 -> ModConfig.espEnabled = !ModConfig.espEnabled;
                         case 16 -> ModConfig.blockEspEnabled = !ModConfig.blockEspEnabled;
                         case 17 -> ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
+                        case 18 -> ModConfig.staffListEnabled = !ModConfig.staffListEnabled;
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
