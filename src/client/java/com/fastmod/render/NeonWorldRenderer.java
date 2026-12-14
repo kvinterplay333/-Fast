@@ -29,6 +29,7 @@ public final class NeonWorldRenderer {
     public static void render(WorldRenderContext ctx){
         var mc=MinecraftClient.getInstance();
         if(mc.player==null || mc.world==null || ctx.matrices()==null || ctx.consumers()==null) return;
+        WorldScene.render(ctx,mc,mc.gameRenderer.getCamera());
         if(!(ModConfig.chinaHatEnabled||ModConfig.targetEspEnabled||ModConfig.visualsEnabled||ModConfig.jumpCirclesEnabled||ModConfig.attackEffectsEnabled||ModConfig.espEnabled||ModConfig.blockEspEnabled)) return;
         var cam=mc.gameRenderer.getCamera();
         var r=new NeonWorldRenderer(ctx,cam.getCameraPos());
@@ -43,7 +44,7 @@ public final class NeonWorldRenderer {
             LivingEntity t=ModConfig.currentTarget!=null?ModConfig.currentTarget:ModConfig.lockedTarget;
             if(t!=null && t.isAlive() && t.getEntityWorld()==mc.world) r.spiral(t.getLerpedPos(tick),t.getWidth(),t.getHeight());
         }
-        if(ModConfig.jumpCirclesEnabled) for(var e:VisualEffects.jumps){
+        if(ModConfig.jumpCirclesEnabled && (!WorldStyle.on(WorldStyle.Effect.WORLD)||WorldStyle.jump==0||WorldStyle.intensity==0)) for(var e:VisualEffects.jumps){
             double u=Math.clamp((System.nanoTime()-e.start())/800_000_000.0,0,1);
             if(u<1) {r.arc(e.center(),(.18+1.6*u)*r.size,0,TAU,(float)(1-u));r.arc(e.center().add(0,.012,0),(.12+1.48*u)*r.size,0,TAU,(float)(1-u)*.45f);}
         }

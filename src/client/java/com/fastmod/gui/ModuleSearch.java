@@ -1,5 +1,7 @@
 package com.fastmod.gui;
 
+import com.fastmod.render.WorldStyle;
+
 import com.fastmod.ModConfig;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -27,7 +29,9 @@ final class ModuleSearch extends Screen {
             int slot=i;
             results.add(addDrawableChild(ButtonWidget.builder(Text.empty(),b->{
                 int id=ids.get(slot+page*results.size());
-                parent.jump(id==28?11:id<SECTION.length?SECTION[id]:3,id==10||id==11?1:0);
+                var effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[id]);
+                if(effect!=null)parent.jump(12,effect.tab);
+                else parent.jump(id==28?11:id<SECTION.length?SECTION[id]:3,id==10||id==11?1:0);
                 close();
             }).dimensions(x,42+i*22,220,20).build()));
         }
@@ -40,7 +44,9 @@ final class ModuleSearch extends Screen {
         ids.clear();page=0;
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++){
             if(!expanded && !Studio.persistent(i))continue;
-            if(ModConfig.BIND_NAMES[i].toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))ids.add(i);
+            var effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[i]);
+            String name=ModConfig.BIND_NAMES[i]+(effect==null?"":" "+effect.label);
+            if(name.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))ids.add(i);
         }
         refresh();
     }

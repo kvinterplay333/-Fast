@@ -1,5 +1,7 @@
 package com.fastmod;
 
+import com.fastmod.render.WorldStyle;
+
 import com.fastmod.gui.FastModScreen;
 import com.fastmod.gui.Studio;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
@@ -201,7 +203,9 @@ public class FastModClient implements ClientModInitializer {
                 boolean pressed = key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST
                     && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
                 if (pressed && !bindPressed[i]) {
-                    switch (i) {
+                    WorldStyle.Effect effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[i]);
+                    if(effect!=null)WorldStyle.toggle(effect);
+                    else switch (i) {
                         case 0 -> ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
                         case 1 -> ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
                         case 2 -> ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
@@ -221,7 +225,7 @@ public class FastModClient implements ClientModInitializer {
                         case 17 -> ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
                         case 18 -> ModConfig.staffListEnabled = !ModConfig.staffListEnabled;
                         default -> {
-                            if(i>=19){
+                            if(i>=19 && i<19+Studio.enabled.length){
                                 Studio.enabled[i-19]=!Studio.enabled[i-19];
 
                             }

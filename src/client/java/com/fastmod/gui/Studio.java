@@ -1,5 +1,7 @@
 package com.fastmod.gui;
 
+import com.fastmod.render.WorldStyle;
+
 import com.fastmod.ModConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -33,6 +35,7 @@ public final class Studio {
     private static Path file(int id){return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fast-studio-"+id+".properties");}
     // Only controls available before the PageDown unlock belong in a profile.
     public static boolean persistent(int i){
+        if(i>=0 && i<ModConfig.BIND_NAMES.length && WorldStyle.Effect.find(ModConfig.BIND_NAMES[i])!=null)return true;
         return switch(i){
             case 0,1,6,7,10,11,12,14,19,20,21,22,23,24,25,26,27 -> true;
             default -> false;
@@ -45,8 +48,9 @@ public final class Studio {
             if(i==3)continue;
             p.setProperty("x"+i,""+x[i]);p.setProperty("y"+i,""+y[i]);p.setProperty("size"+i,""+size[i]);
         }
-        for(int i=0;i<enabled.length;i++)if(persistent(i+19))p.setProperty(FEATURES[i],""+enabled[i]);
+        for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)p.setProperty(FEATURES[i],""+enabled[i]);
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))p.setProperty("key."+ModConfig.BIND_NAMES[i],""+ModConfig.getBind(i));
+        WorldStyle.write(p);
         p.setProperty("fastUseEnabled",""+ModConfig.fastUseEnabled);
         p.setProperty("fastUseDelay",""+ModConfig.fastUseDelay);
         p.setProperty("fastBreakEnabled",""+ModConfig.fastBreakEnabled);
@@ -90,9 +94,10 @@ public final class Studio {
             x[i]=value(p,"x"+i,homeX[i],0,1);y[i]=value(p,"y"+i,homeY[i],0,1);
             size[i]=value(p,"size"+i,1,.5f,1.8f);
         }
-        for(int i=0;i<enabled.length;i++)if(persistent(i+19))enabled[i]=Boolean.parseBoolean(p.getProperty(FEATURES[i]));
+        for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)enabled[i]=Boolean.parseBoolean(p.getProperty(FEATURES[i]));
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))
             ModConfig.setBind(i,(int)value(p,"key."+ModConfig.BIND_NAMES[i],ModConfig.getBind(i),-1,GLFW.GLFW_KEY_LAST));
+        WorldStyle.read(p);
         ModConfig.fastUseEnabled=Boolean.parseBoolean(p.getProperty("fastUseEnabled",""+ModConfig.fastUseEnabled));
         ModConfig.fastUseDelay=(int)value(p,"fastUseDelay",ModConfig.fastUseDelay,0,100);
         ModConfig.fastBreakEnabled=Boolean.parseBoolean(p.getProperty("fastBreakEnabled",""+ModConfig.fastBreakEnabled));
@@ -126,17 +131,11 @@ public final class Studio {
     }
     public static void tick(MinecraftClient c){
         if(!(c.currentScreen instanceof ChatScreen)){drag=-1;down=false;if(dirty){save();dirty=false;}}
-        var p=c.player;
-        if(p==null||c.world==null||c.isPaused())return;
-        if(enabled[4] && p.getVelocity().horizontalLengthSquared()>.002)
-            c.particleManager.addParticle(net.minecraft.particle.ParticleTypes.END_ROD,p.getX(),p.getY()+.1,p.getZ(),0,.01,0);
-        if(enabled[5] && p.age%3==0)
-            c.particleManager.addParticle(net.minecraft.particle.ParticleTypes.CHERRY_LEAVES,p.getX()+Math.random()*6-3,p.getY()+3,p.getZ()+Math.random()*6-3,0,-.02,0);
     }
     public static void hud(DrawContext ctx,net.minecraft.client.render.RenderTickCounter counter){
         var c=MinecraftClient.getInstance();
         if(c.player==null||c.world==null||c.currentScreen instanceof FastModScreen||c.options.hudHidden)return;
-        if(!(c.currentScreen instanceof ChatScreen)&&!enabled[0]&&!enabled[1]&&!enabled[2]&&!enabled[6]&&!enabled[9])return;
+        if(!(c.currentScreen instanceof ChatScreen)&&!enabled[0]&&!enabled[1]&&!enabled[2]&&!enabled[9])return;
         var win=c.getWindow();
         int w=win.getScaledWidth(),h=win.getScaledHeight();
         long handle=win.getHandle(),now=System.nanoTime();
@@ -145,7 +144,6 @@ public final class Studio {
         boolean press=chat && GLFW.glfwGetMouseButton(handle,0)==1;
         float mx=(float)(c.mouse.getX()*w/win.getWidth()),my=(float)(c.mouse.getY()*h/win.getHeight());
         if(!press){drag=-1;if(dirty){save();dirty=false;}}
-        if(enabled[6])ctx.fill(0,0,w,h,0x15486BC4);
         var target=ModConfig.currentTarget!=null?ModConfig.currentTarget:ModConfig.lockedTarget;
         if(target==null && c.targetedEntity instanceof net.minecraft.entity.LivingEntity e)target=e;
         float dt=Math.clamp((now-last)*1e-9f,0f,.05f);last=now;
@@ -157,7 +155,6 @@ public final class Studio {
             pos.getX()+" / "+pos.getY()+" / "+pos.getZ(),staff.isEmpty()?"Персонал: —":staff.getFirst().role()+" "+staff.getFirst().name()+" "+staff.getFirst().status(),widgets[4],widgets[5],widgets[6]};
         boolean[] show={enabled[0],enabled[1]&&target!=null&&target.isAlive(),enabled[2],enabled[9]&&ModConfig.staffListEnabled,false,false,false};
         for(int i=0;i<x.length;i++){
-            if(i==3)continue;
             if(i==3 && !ModConfig.staffListEnabled)continue;
             if(!edit&&!show[i])continue;
             int width=i==3?194:i>=4?84:120;

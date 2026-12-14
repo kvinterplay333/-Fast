@@ -1,0 +1,47 @@
+{
+  "targets": {
+    "swap": {},
+    "shine": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "fastmod:post/saturation_3",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        }
+      ],
+      "output": "swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "fastmod:post/bloom_x",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap",
+          "bilinear": true
+        }
+      ],
+      "output": "shine"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "fastmod:post/bloom_y",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "shine",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Scene",
+          "target": "swap"
+        }
+      ],
+      "output": "minecraft:main"
+    }
+  ]
+}

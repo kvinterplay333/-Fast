@@ -1,5 +1,6 @@
 package com.fastmod.mixin;
 import com.fastmod.ModConfig;
+import com.fastmod.render.WorldStyle;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Identifier;
@@ -21,12 +22,14 @@ public abstract class GameRendererSaturationMixin {
     private void fastmod$saturation(CallbackInfo ci) {
         boolean own=postProcessorId!=null && postProcessorId.getNamespace().equals("fastmod") && postProcessorId.getPath().startsWith("saturation_");
         int level=ModConfig.saturation;
-        if (MinecraftClient.getInstance().world==null || level==1) {
+        boolean bloom=WorldStyle.on(WorldStyle.Effect.BLOOM);
+        if (MinecraftClient.getInstance().world==null || (level==1 && !bloom)) {
             if(own) postProcessorId=null;
             return;
         }
         if(postProcessorId==null || own) {
-            postProcessorId=Identifier.of("fastmod","saturation_"+level);
+            String path="saturation_"+level+(bloom?"_bloom":"");
+            if(!own||!path.equals(postProcessorId.getPath()))postProcessorId=Identifier.of("fastmod",path);
             postProcessorEnabled=true;
         }
     }

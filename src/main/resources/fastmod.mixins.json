@@ -11,6 +11,8 @@
     "MouseZoomMixin",
     "HandsMixin",
     "TitleThemeMixin",
+    "WorldSkyMixin",
+    "WorldFogMixin",
     "StudioBackdropMixin",
     "RecordNoticeMixin",
     "LightmapFullBrightMixin"

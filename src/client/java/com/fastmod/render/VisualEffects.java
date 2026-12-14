@@ -13,11 +13,12 @@ public final class VisualEffects {
     private static boolean grounded;
     private static Vec3d groundPos;
     public static final List<Effect> jumps=new ArrayList<>(), hits=new ArrayList<>();
-    public static void reset() { player=null; groundPos=null; jumps.clear(); hits.clear(); }
+    public static void reset() { WorldMotion.reset(); player=null; groundPos=null; jumps.clear(); hits.clear(); }
     public static void tick(MinecraftClient client) {
         var p=client.player;
         if(p==null || client.world==null) { reset(); return; }
         if(player!=p) { reset(); player=p; grounded=p.isOnGround(); }
+        WorldMotion.tick(client);
         boolean onGround=p.isOnGround();
         if(onGround) groundPos=new Vec3d(p.getX(),p.getY()+.025,p.getZ());
         if(ModConfig.jumpCirclesEnabled && grounded && !onGround && p.getVelocity().y>.08 && groundPos!=null)

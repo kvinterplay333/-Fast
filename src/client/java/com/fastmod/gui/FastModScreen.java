@@ -1,5 +1,7 @@
 package com.fastmod.gui;
 
+import com.fastmod.render.WorldStyle;
+
 import com.fastmod.ModConfig;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -16,7 +18,7 @@ public class FastModScreen extends Screen {
     private int page = 0;
     private boolean wasLeft, wasRight;
     private int section;
-    private static final String[] NAMES = {"Main","Visuals","Modules","Studio","Parkour","Tuning","AimAssist","Layout","Profiles","ESP","Palette","Staff"};
+    private static final String[] NAMES = {"Main","Visuals","Modules","Studio","Parkour","Tuning","AimAssist","Layout","Profiles","ESP","Palette","Staff","World"};
     private final java.util.Map<String, Float> motion = new java.util.HashMap<>();
     private long lastFrame, changedAt, revealAt;
     private float blend;
@@ -31,9 +33,13 @@ public class FastModScreen extends Screen {
     private int staffPage;
     private final long openedAt = System.nanoTime();
     private int ACCENT;
-    private static final int[] ORDER={0,1,3,7,8,10,2,4,5,6,9,11};
+    private static final int[] ORDER={0,12,1,3,7,8,10,2,4,5,6,9,11};
     private String profileStatus="";
-    void jump(int target,int visual){choose(target);visualPage=visual;}
+    private int worldTab;
+    void jump(int target,int visual){
+        choose(target);
+        if(target==12)worldTab=visual;else visualPage=visual;
+    }
 
     public FastModScreen() {
         super(Text.literal("FastMod"));
@@ -47,6 +53,10 @@ public class FastModScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ACCENT=Studio.accent();
+        if(section==12&&waitingForBind<0&&GLFW.glfwGetMouseButton(client.getWindow().getHandle(),GLFW.GLFW_MOUSE_BUTTON_RIGHT)==GLFW.GLFW_PRESS){
+            wasMouseDown=true;
+            return;
+        }
         this.renderBackground(context, mouseX, mouseY, delta);
 
         long window = this.client.getWindow().getHandle();
@@ -59,7 +69,7 @@ public class FastModScreen extends Screen {
                 secretUnlocked = !secretUnlocked;
                 pageDownCount = 0;
                 revealAt = System.nanoTime();
-                if (!secretUnlocked && section >= 2 && section!=3 && section!=7 && section!=8 && section!=10) choose(0);
+                if (!secretUnlocked && section >= 2 && section!=3 && section!=7 && section!=8 && section!=10 && section!=12) choose(0);
                 waitingForBind = -1;
             }
         }
@@ -102,7 +112,7 @@ public class FastModScreen extends Screen {
             mat.scale(scale,scale);
             mouseX = (int)Math.floor((mouseX-leftEdge)/scale);
             mouseY = (int)Math.floor((mouseY-top)/scale);
-            int count = secretUnlocked ? NAMES.length : 6;
+            int count = secretUnlocked ? NAMES.length : 7;
             boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
             boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
             if (waitingForBind < 0) {
@@ -120,9 +130,9 @@ public class FastModScreen extends Screen {
             context.drawTextWithShadow(textRenderer,Text.literal("F A S T"),37,11,0xFFF4FAFF);
             for(int j=0;j<count;j++) {
                 int i=ORDER[j];
-                float show=j<6?1:ease(now-revealAt-(j-6)*22_000_000L);
+                float show=j<7?1:ease(now-revealAt-(j-7)*22_000_000L);
                 if(show<=0) continue;
-                int y=31+j*21;
+                int y=30+j*19;
                 int x=9-Math.round(8*(1-show));
                 boolean over=hit(x,y,86,19,mouseX,mouseY);
                 if(over && justClicked && show>.8f) choose(i);
@@ -198,7 +208,8 @@ public class FastModScreen extends Screen {
 
             }
 
-            if (section >= 2) {
+            if(section==12)worldPanel(context,mainX,mainY,mouseX,mouseY,justClicked,isMouseDown,now);
+            else if (section >= 2) {
                 int secX = mainX, secY = mainY;
 
                 drawGlassPanel(context,secX,secY,panelW,secretH,NAMES[section]);
@@ -252,6 +263,7 @@ public class FastModScreen extends Screen {
                 }
                 } else if(page==1){
                     for(int i=0;i<Studio.FEATURES.length-1;i++){
+                        if(WorldStyle.Effect.find(Studio.FEATURES[i])!=null)continue;
                         if(drawToggle(context,secX+12,sy,panelW-24,19,Studio.FEATURES[i],Studio.enabled[i],mouseX,mouseY,justClicked))
                             Studio.enabled[i]=!Studio.enabled[i];
                         sy+=22;
@@ -381,6 +393,83 @@ public class FastModScreen extends Screen {
         wasMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
     }
 
+    private static final String[] WORLD_TABS={"Небо","Мир","След","Вид"};
+    private void worldPanel(DrawContext c,int left,int top,int mx,int my,boolean click,boolean down,long now){
+        int x=left+12,y=top+9,w=226;
+        var scene=WorldStyle.scene;
+        WorldPreview.draw(c,x,y,scene,now);
+        int chosen=scene.ordinal();
+        if(drawButton(c,x+5,y+20,19,19,"<",mx,my,click))chosen--;
+        if(drawButton(c,x+w-24,y+20,19,19,">",mx,my,click))chosen++;
+        if(chosen!=scene.ordinal()){
+            WorldStyle.select(WorldStyle.SCENES[Math.floorMod(chosen,WorldStyle.SCENES.length)]);
+            scene=WorldStyle.scene;
+        }
+        rounded(c,x+64,y+17,98,23,7,0xCC0D1321);
+        c.drawCenteredTextWithShadow(textRenderer,Text.literal(scene.title),x+113,y+25,0xFFF9FCFF);
+        for(int i=0;i<WorldStyle.SCENES.length;i++){
+            int dot=x+78+i*8;
+            rounded(c,dot,y+48,6,3,1,i==scene.ordinal()?0xFF000000|scene.a:0x91E1E9FF);
+            if(click&&hit(dot-1,y+44,8,11,mx,my))WorldStyle.select(WorldStyle.SCENES[i]);
+        }
+        y+=62;
+        for(int i=0;i<WORLD_TABS.length;i++){
+            int tx=x+57*i;
+            boolean over=hit(tx,y,55,18,mx,my);
+            if(over&&click){worldTab=i;waitingForBind=-1;}
+            rounded(c,tx,y,55,18,4,worldTab==i?0xFF304454:over?0xFF29394B:0xFF1B2330);
+            c.drawCenteredTextWithShadow(textRenderer,Text.literal(WORLD_TABS[i]),tx+27,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
+        }
+        y+=22;
+        group=40+worldTab;
+        if(worldTab==3){
+            if(drawButton(c,x,y,w,18,"Качество  ·  "+WorldStyle.QUALITY[WorldStyle.quality],mx,my,click))
+                WorldStyle.quality=(WorldStyle.quality+1)%WorldStyle.QUALITY.length;
+            WorldStyle.intensity=drawSlider(c,x,y+21,w,18,"Яркость","%",0,100,WorldStyle.intensity,mx,my,down);
+            WorldStyle.density=drawSlider(c,x,y+42,w,18,"Плотность","%",0,100,WorldStyle.density,mx,my,down);
+            WorldStyle.speed=drawSlider(c,x,y+63,w,18,"Ветер и небо","%",20,200,WorldStyle.speed,mx,my,down);
+            WorldStyle.scale=drawSlider(c,x,y+84,w,18,"Масштаб","%",40,180,WorldStyle.scale,mx,my,down);
+            WorldStyle.radius=drawSlider(c,x,y+105,w,18,"Радиус"," м",6,28,WorldStyle.radius,mx,my,down);
+            if(drawButton(c,x,y+126,w,19,"Сбросить эффекты мира",mx,my,click))WorldStyle.defaults();
+        }else{
+            for(var e:WorldStyle.ALL){
+                if(e.tab!=worldTab)continue;
+                if(drawToggle(c,x,y,w,18,e.key,WorldStyle.on(e),mx,my,click))WorldStyle.toggle(e);
+                y+=21;
+            }
+            if(worldTab==0){
+                if(drawButton(c,x,y,w,20,"Применить стиль целиком",mx,my,click)){
+                    WorldStyle.applyPreset();
+                    ModConfig.jumpCirclesEnabled=true;
+                }
+            }else if(worldTab==1){
+                if(drawButton(c,x,y,w,20,"Частицы  ·  "+WorldStyle.FLAKES[WorldStyle.flake],mx,my,click)){
+                    WorldStyle.flake=(WorldStyle.flake+1)%WorldStyle.FLAKES.length;
+                    WorldStyle.flags.add(WorldStyle.Effect.MOTES);
+                    WorldStyle.flags.add(WorldStyle.Effect.WORLD);
+                }
+            }else{
+                if(drawButton(c,x,y,w,18,"Шлейф  ·  "+WorldStyle.TRAILS[WorldStyle.trail],mx,my,click)){
+                    WorldStyle.trail=(WorldStyle.trail+1)%WorldStyle.TRAILS.length;
+                    WorldStyle.flags.add(WorldStyle.Effect.TRAIL);
+                    WorldStyle.flags.add(WorldStyle.Effect.WORLD);
+                }
+                WorldStyle.length=drawSlider(c,x,y+21,w,18,"Длина следа"," т.",5,32,WorldStyle.length,mx,my,down);
+                if(drawButton(c,x,y+42,w,18,"Прыжок  ·  "+WorldStyle.JUMPS[WorldStyle.jump],mx,my,click)){
+                    WorldStyle.jump=(WorldStyle.jump+1)%WorldStyle.JUMPS.length;
+                    WorldStyle.flags.add(WorldStyle.Effect.WORLD);
+                    ModConfig.jumpCirclesEnabled=true;
+                }
+                if(drawToggle(c,x,y+63,w,18,"JumpCircles",ModConfig.jumpCirclesEnabled,mx,my,click))
+                    ModConfig.jumpCirclesEnabled=!ModConfig.jumpCirclesEnabled;
+            }
+        }
+        String hint=waitingForBind>=0?"Клавиша или Delete для сброса":
+            !WorldStyle.on(WorldStyle.Effect.WORLD)?"Эффекты выключены  ·  вкладка Небо":
+            WorldStyle.intensity==0?"Яркость 0%  ·  вкладка Вид":"Удерживай ПКМ для просмотра";
+        c.drawCenteredTextWithShadow(textRenderer,Text.literal(hint),x+w/2,top+266,0xFFA9BECF);
+    }
+
     private void setBind(int index, int key) {
         ModConfig.setBind(index,key);
     }
@@ -469,7 +558,8 @@ public class FastModScreen extends Screen {
         w=keyChip(ctx,x,y,w,h,label,mx,my,clicked);
         boolean hover=hit(x,y,w,h,mx,my);
         rounded(ctx,x,y,w,h,5,hover?0xFF2C3949:0xFF1B2330);
-        ctx.drawTextWithShadow(textRenderer,Text.literal(label),x+8,y+(h-8)/2,0xFFF1ECF7);
+        var effect=WorldStyle.Effect.find(label);
+        ctx.drawTextWithShadow(textRenderer,Text.literal(effect==null?label:effect.label),x+8,y+(h-8)/2,0xFFF1ECF7);
         int tx=x+w-32, ty=y+(h-12)/2;
         float on=animate("toggle"+group+label,enabled?1:0);
         rounded(ctx,tx,ty,24,12,6,0xFF404B5E);

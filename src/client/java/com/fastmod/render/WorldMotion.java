@@ -1,0 +1,153 @@
+package com.fastmod.render;
+
+import static com.fastmod.render.WorldStyle.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Random;
+
+/** Bounded, tick-driven simulation. Positions stay in world space when the camera moves. */
+final class WorldMotion {
+    private WorldMotion(){}
+    record Sample(Vec3d pos,double yaw,long at,boolean glide){}
+    record Echo(Effect effect,Vec3d pos,double yaw,int side,long at,int life){}
+    static final class Speck {
+        final Effect effect;
+        final double phase, drift, life;
+        final Vec3d origin;
+        double age;
+        Speck(Effect effect,Vec3d origin,double life){
+            this.effect=effect;this.origin=origin;this.life=life;
+            phase=rng.nextDouble()*Math.PI*2;
+            drift=.55+rng.nextDouble()*.75;
+        }
+    }
+    static final ArrayDeque<Sample> path=new ArrayDeque<>();
+    static final ArrayDeque<Echo> echoes=new ArrayDeque<>();
+    static final ArrayList<Speck> air=new ArrayList<>();
+    private static final Random rng=new Random();
+    private static Object world,player;
+    private static Vec3d previous;
+    private static boolean grounded,wet;
+    private static int foot;
+    private static double stride,drop;
+    static long ticks;
+    static double clock;
+    static float exposure;
+    static boolean ready(MinecraftClient mc){return world==mc.world&&player==mc.player&&previous!=null;}
+    static void reset(){
+        player=world=null;previous=null;path.clear();echoes.clear();air.clear();
+        ticks=0;clock=0;exposure=0;foot=1;drop=stride=0;grounded=wet=false;
+    }
+    private static void echo(Effect type,Vec3d point,double yaw,int side,int life){
+        if(echoes.size()>=26)echoes.removeFirst();
+        echoes.addLast(new Echo(type,point,yaw,side,ticks,life));
+    }
+    private static boolean loaded(ClientWorld w,BlockPos b){
+        return w.isChunkLoaded(b.getX()>>4,b.getZ()>>4);
+    }
+    private static boolean floor(ClientWorld w,BlockPos b){
+        return loaded(w,b)&&w.getBlockState(b).isSideSolidFullSquare(w,b,Direction.UP);
+    }
+    private static boolean ripple(ClientWorld w,Vec3d pos,int life){
+        BlockPos at=BlockPos.ofFloored(pos);
+        if(!loaded(w,at))return false;
+        for(int i=0;i<3;i++,at=at.down()){
+            var fluid=w.getFluidState(at);
+            if(!fluid.isIn(FluidTags.WATER))continue;
+            if(!w.getFluidState(at.up()).isEmpty() || !w.getBlockState(at.up()).isAir())return false;
+            echo(Effect.RIPPLES,new Vec3d(pos.x,at.getY()+fluid.getHeight(w,at)+.024,pos.z),0,0,life);
+            return true;
+        }
+        return false;
+    }
+    static void tick(MinecraftClient mc){
+        var p=mc.player;var w=mc.world;
+        if(!on(Effect.WORLD)||p==null||w==null){
+            if(previous!=null)reset();
+            return;
+        }
+        if(mc.isPaused())return;
+        Vec3d pos=p.getEntityPos();
+        boolean land=p.isOnGround(),water=p.isTouchingWater(),glide=p.isGliding();
+        if(!ready(mc)||previous.squaredDistanceTo(pos)>100){
+            reset();player=p;world=w;previous=pos;grounded=land;wet=water;
+        }
+        ticks++;
+        clock+=speed/2000.0;
+        double distance=Math.hypot(pos.x-previous.x,pos.z-previous.z);
+        double yaw=Math.toRadians(p.getYaw());
+        echoes.removeIf(e->!on(e.effect)||ticks-e.at>=e.life);
+        if(on(Effect.TRAIL)||on(Effect.WINGS)){
+            if(!path.isEmpty()&&path.getLast().glide!=glide)path.clear();
+            path.addLast(new Sample(pos,yaw,ticks,glide));
+            while(path.size()>length+1)path.removeFirst();
+        }else path.clear();
+        if(!land&&!water)drop+=Math.max(0,previous.y-pos.y);
+        if(land&&!grounded&&!water&&drop>.52&&on(Effect.LAND))
+            echo(Effect.LAND,pos.add(0,.026,0),yaw,0,13);
+        if(land||water)drop=0;
+        if(land&&!water&&on(Effect.STEPS)){
+            stride+=distance;
+            if(stride>=.92){
+                stride%=.92;foot=-foot;
+                Vec3d step=pos.add(Math.cos(yaw)*.13*foot,.016,Math.sin(yaw)*.13*foot);
+                if(floor(w,BlockPos.ofFloored(step.add(0,-.04,0))))
+                    echo(Effect.STEPS,step,yaw,foot,48);
+            }
+        }else stride=0;
+        if(on(Effect.RIPPLES)){
+            if(water&&(!wet||distance>.04&&ticks%6==0))ripple(w,pos.add(0,1.1,0),18);
+            if(w.getRainGradient(1f)>.2f&&ticks%3==0){
+                Vec3d spot=pos.add(rng.nextDouble()*12-6,1.6,rng.nextDouble()*12-6);
+                BlockPos bp=BlockPos.ofFloored(spot);
+                if(loaded(w,bp)&&w.isSkyVisible(bp))ripple(w,spot,11);
+            }
+        }
+        if(w.getRegistryKey()==World.OVERWORLD){
+            BlockPos eye=BlockPos.ofFloored(p.getEyePos());
+            float sky=w.getLightLevel(net.minecraft.world.LightType.SKY,eye)/15f;
+            exposure+=(sky-exposure)*.18f;
+            populate(w,pos);
+        }else {air.clear();exposure=0;}
+        previous=pos;grounded=land;wet=water;
+    }
+    private static void populate(ClientWorld w,Vec3d playerPos){
+        int cap=budget()*density/100;
+        int weights=(on(Effect.MOTES)?6:0)+(on(Effect.FIREFLIES)?3:0)+(on(Effect.MIST)?1:0);
+        if(weights==0||cap==0){air.clear();return;}
+        double limit=(radius+3.0)*(radius+3.0);
+        int[] count=new int[3];
+        for(int i=air.size()-1;i>=0;i--){
+            Speck s=air.get(i);s.age+=speed*.01;
+            if(!on(s.effect)||s.age>=s.life||s.origin.squaredDistanceTo(playerPos)>limit||i>=cap)air.remove(i);
+            else count[s.effect==Effect.MOTES?0:s.effect==Effect.FIREFLIES?1:2]++;
+        }
+        // Avoid unbounded terrain scans in caves or near unloaded chunks.
+        for(int i=0;i<4+quality*2 && air.size()<cap;i++){
+            int mode=(int)((ticks+i)%3);
+            Effect type=mode==0?Effect.MOTES:mode==1?Effect.FIREFLIES:Effect.MIST;
+            int share=mode==0?6:mode==1?3:1;
+            if(!on(type)||count[mode]>=(cap*share+weights-1)/weights)continue;
+            double angle=rng.nextDouble()*Math.PI*2,dist=2+(radius-2)*Math.sqrt(rng.nextDouble());
+            Vec3d point=playerPos.add(Math.cos(angle)*dist,mode==0?1+rng.nextDouble()*6:2.5,Math.sin(angle)*dist);
+            BlockPos b=BlockPos.ofFloored(point);
+            if(!loaded(w,b))continue;
+            if(mode!=0){
+                int depth=0;
+                while(depth<6&&w.getBlockState(b).isAir()){b=b.down();depth++;}
+                if(depth==0||!floor(w,b))continue;
+                point=new Vec3d(point.x,b.getY()+1+(mode==1?.5+rng.nextDouble()*1.25:.12),point.z);
+                b=BlockPos.ofFloored(point);
+            }
+            if(!w.getBlockState(b).isAir()||w.getLightLevel(net.minecraft.world.LightType.SKY,b)<4)continue;
+            air.add(new Speck(type,point,70+rng.nextInt(85)));count[mode]++;
+        }
+    }
+}
