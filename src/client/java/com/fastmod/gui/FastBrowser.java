@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.Widget;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.TranslatableTextContent;
@@ -90,11 +91,11 @@ public final class FastBrowser {
         glow(c,mx,my,0,0,w,h,accent);
     }
 
-    public void row(DrawContext c,EntryListWidget.Entry<?> entry,int mx,int my){
+    public void row(DrawContext c,Widget entry,int mx,int my){
         int x=entry.getX(),y=entry.getY(),w=entry.getWidth(),h=entry.getHeight();
         if(h<14||w<40)return;
         boolean selected=list.getSelectedOrNull()==entry;
-        boolean hot=entry.isMouseOver(mx,my);
+        boolean hot=mx>=x && mx<x+w && my>=y && my<y+h && my>=list.getY() && my<list.getBottom();
         int edge=selected?accent:hot?mix(0xFF344D65,accent,.38):0xFF2C394E;
         roundBox(c,x-2,y,w+4,h-1,5,edge);
         roundBox(c,x-1,y+1,w+2,h-3,4,mix(0xFF151E2F,accent,selected?.12:hot?.07:0));
