@@ -1,6 +1,6 @@
 package com.fastmod.mixin;
 
-import com.fastmod.gui.FastTitleMenu;
+import com.fastmod.gui.FastButtonSkin;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.PressableWidget;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,16 +10,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PressableWidget.class)
-public abstract class TitleButtonMixin implements FastTitleMenu.Skin {
-    @Unique private FastTitleMenu fastmod$owner;
+public abstract class TitleButtonMixin implements FastButtonSkin.Target {
+    @Unique private FastButtonSkin fastmod$owner;
     @Unique private int fastmod$slot;
 
-    @Override public void fastmod$attach(FastTitleMenu owner,int slot){
+    @Override public void fastmod$attach(FastButtonSkin owner,int slot){
         fastmod$owner=owner;
         fastmod$slot=slot;
     }
 
-    // Only the five buttons explicitly attached by TitleThemeMixin receive this skin.
+    // Only explicitly attached title and pause buttons receive a skin.
     @Inject(method="renderWidget",at=@At("HEAD"),cancellable=true)
     private void fastmod$button(DrawContext ctx,int mouseX,int mouseY,float delta,CallbackInfo ci){
         if(fastmod$owner==null)return;

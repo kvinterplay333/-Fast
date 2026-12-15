@@ -1,3 +1,5 @@
 {
-  "fastmod.title.standard": "Standard menu"
+  "fastmod.title.standard": "Standard menu",
+  "fastmod.studio.inventory": "Inventory GUI",
+  "fastmod.studio.pause": "Pause GUI"
 }

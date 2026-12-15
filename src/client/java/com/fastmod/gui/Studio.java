@@ -13,10 +13,11 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class Studio {
-    public static final String[] FEATURES={"Dynamic Island","TargetHUD","Coordinates","Custom Hands","Trails","Particles","Ambience","Click Sounds","Title theme","Staff HUD"};
+    public static final String[] FEATURES={"Dynamic Island","TargetHUD","Coordinates","Custom Hands","Trails","Particles","Ambience","Click Sounds","Title theme","Staff HUD","Inventory GUI","Pause GUI"};
     public static final boolean[] enabled=new boolean[FEATURES.length];
-    public static final int TITLE=8;
-    static { enabled[TITLE]=true; }
+    public static final int TITLE=8, INVENTORY=10, PAUSE=11;
+    private static boolean defaultOn(int i){return i==TITLE || i==INVENTORY || i==PAUSE;}
+    static { for(int i=0;i<enabled.length;i++)enabled[i]=defaultOn(i); }
     // The old Title theme setting only controlled a corner badge, off by default.
     private static String optionKey(int i){return i==TITLE?"Fast home":FEATURES[i];}
     private static final String[] widgets={"Fast","Цель","XYZ","Персонал","Левая рука","Правая рука","GUI"};
@@ -41,7 +42,7 @@ public final class Studio {
     public static boolean persistent(int i){
         if(i>=0 && i<ModConfig.BIND_NAMES.length && WorldStyle.Effect.find(ModConfig.BIND_NAMES[i])!=null)return true;
         return switch(i){
-            case 0,1,6,7,10,11,12,14,19,20,21,22,23,24,25,26,27 -> true;
+            case 0,1,6,7,10,11,12,14,19,20,21,22,23,24,25,26,27,29,30 -> true;
             default -> false;
         };
     }
@@ -98,7 +99,7 @@ public final class Studio {
             x[i]=value(p,"x"+i,homeX[i],0,1);y[i]=value(p,"y"+i,homeY[i],0,1);
             size[i]=value(p,"size"+i,1,.5f,1.8f);
         }
-        for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)enabled[i]=Boolean.parseBoolean(p.getProperty(optionKey(i),i==TITLE?"true":"false"));
+        for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)enabled[i]=Boolean.parseBoolean(p.getProperty(optionKey(i),Boolean.toString(defaultOn(i))));
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))
             ModConfig.setBind(i,(int)value(p,"key."+ModConfig.BIND_NAMES[i],ModConfig.getBind(i),-1,GLFW.GLFW_KEY_LAST));
         WorldStyle.read(p);

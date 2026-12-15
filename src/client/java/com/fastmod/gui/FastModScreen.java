@@ -262,8 +262,8 @@ public class FastModScreen extends Screen {
                     ModConfig.save();
                 }
                 } else if(page==1){
-                    for(int i=0;i<Studio.FEATURES.length-1;i++){
-                        if(WorldStyle.Effect.find(Studio.FEATURES[i])!=null)continue;
+                    for(int i=0;i<Studio.FEATURES.length;i++){
+                        if(!Studio.persistent(i+19)||WorldStyle.Effect.find(Studio.FEATURES[i])!=null)continue;
                         if(drawToggle(context,secX+12,sy,panelW-24,19,Studio.FEATURES[i],Studio.enabled[i],mouseX,mouseY,justClicked))
                             Studio.enabled[i]=!Studio.enabled[i];
                         sy+=22;
@@ -559,7 +559,12 @@ public class FastModScreen extends Screen {
         boolean hover=hit(x,y,w,h,mx,my);
         rounded(ctx,x,y,w,h,5,hover?0xFF2C3949:0xFF1B2330);
         var effect=WorldStyle.Effect.find(label);
-        ctx.drawTextWithShadow(textRenderer,Text.literal(effect==null?label:effect.label),x+8,y+(h-8)/2,0xFFF1ECF7);
+        Text caption=switch(label){
+            case "Inventory GUI" -> Text.translatable("fastmod.studio.inventory");
+            case "Pause GUI" -> Text.translatable("fastmod.studio.pause");
+            default -> Text.literal(effect==null?label:effect.label);
+        };
+        ctx.drawTextWithShadow(textRenderer,caption,x+8,y+(h-8)/2,0xFFF1ECF7);
         int tx=x+w-32, ty=y+(h-12)/2;
         float on=animate("toggle"+group+label,enabled?1:0);
         rounded(ctx,tx,ty,24,12,6,0xFF404B5E);

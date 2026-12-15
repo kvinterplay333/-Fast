@@ -14,6 +14,8 @@
     "WorldSkyMixin",
     "WorldFogMixin",
     "TitleButtonMixin",
+    "InventoryThemeMixin",
+    "PauseThemeMixin",
     "RecordNoticeMixin",
     "LightmapFullBrightMixin"
   ],

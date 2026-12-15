@@ -17,20 +17,15 @@ import net.minecraft.util.Identifier;
 
 import static com.fastmod.gui.FastLandscape.MINT;
 import static com.fastmod.gui.FastLandscape.mix;
+import static com.fastmod.gui.FastPanels.roundBox;
 import static java.lang.Math.*;
 
 /** Renders the original menu widgets, including vanilla multiplayer restrictions. */
-public final class FastTitleMenu {
-    public interface Skin {
-        void fastmod$attach(FastTitleMenu owner,int slot);
-    }
+public final class FastTitleMenu implements FastButtonSkin {
 
     private static final String[] KEYS={"menu.singleplayer","menu.multiplayer","menu.options","menu.quit"};
     private static final Identifier BACKDROP=Identifier.of("fastmod","dynamic/fast_title");
     private static final int PAPER=0xFFECF4FF;
-    private static final int[] F={31,16,16,30,16,16,16}, A={14,17,17,31,17,17,17},
-            S={15,16,16,14,1,1,30}, T={31,4,4,4,4,4,4};
-    private static final int[][] LETTERS={F,A,S,T};
     // Eleven-pixel outline icons: cube, globe, sliders, exit.
     private static final int[][] ICONS={
         {32,216,774,1539,1445,1273,1057,1057,546,216,32},
@@ -70,7 +65,7 @@ public final class FastTitleMenu {
         version="Minecraft "+SharedConstants.getGameVersion().name();
         buttons=Arrays.copyOf(main,5);
         buttons[4]=more;
-        for(int i=0;i<buttons.length;i++)((Skin)(Object)buttons[i]).fastmod$attach(this,i);
+        for(int i=0;i<buttons.length;i++)((Target)(Object)buttons[i]).fastmod$attach(this,i);
         layout(w,h);
     }
 
@@ -128,10 +123,10 @@ public final class FastTitleMenu {
         roundBox(ctx,left+1,top+1,panelW-2,panelH-2,11,0xFF0D121D);
         int cx=width/2;
         ctx.fill(cx-19,top,cx+19,top+1,MINT);
-        logo(ctx,cx,top+header/2,header>=54?3:2);
+        FastPanels.logo(ctx,cx,top+header/2,header>=54?3:2,MINT);
         ctx.fill(left+16,top+panelH-30,left+panelW-16,top+panelH-29,0xFF222D3D);
         for(ButtonWidget b:buttons)b.render(ctx,mx,my,delta);
-        glow(ctx,mx,my);
+        FastPanels.glow(ctx,mx,my,left,top,panelW,panelH,MINT);
         if(top>=20)ctx.drawTextWithShadow(client.textRenderer,version,7,height-15,0xFFB4C9DD);
         // Keep hitboxes stationary while the title fades in.
         if(opening<1){
@@ -140,20 +135,7 @@ public final class FastTitleMenu {
         }
     }
 
-    private static void logo(DrawContext ctx,int cx,int cy,int s){
-        int x=cx-16*s,y=cy-7*s/2;
-        for(int i=0;i<3;i++){
-            int sx=x+(2-i)*s,sy=y+3*i*s;
-            ctx.fill(sx,sy,sx+(6-i)*s,sy+s,MINT);
-        }
-        for(int i=0;i<4;i++)for(int r=0;r<7;r++)for(int b=0;b<5;b++){
-            if((LETTERS[i][r]&(16>>b))==0)continue;
-            int sx=x+(10+i*6+b)*s,sy=y+r*s;
-            ctx.fill(sx,sy,sx+s,sy+s,mix(PAPER,0xFFC6ECF0,r*.08));
-        }
-    }
-
-    public void drawButton(DrawContext ctx,int i){
+    @Override public void drawButton(DrawContext ctx,int i){
         ButtonWidget b=buttons[i];
         int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight(),cy=y+h/2;
         boolean hot=b.active&&(b.isHovered()||b.isFocused());
@@ -180,29 +162,6 @@ public final class FastTitleMenu {
         for(int r=-3;r<=3;r++){
             int ax=arrow-abs(r);
             ctx.fill(ax,cy+r,ax+2,cy+r+1,mix(0xFF667C93,accent,f));
-        }
-    }
-
-    private void glow(DrawContext ctx,int mx,int my){
-        if(mx<left||my<top||mx>=left+panelW||my>=top+panelH)return;
-        int r=min(49,panelW/4);
-        for(int x=max(left+5,mx-r);x<min(left+panelW-5,mx+r);x+=2){
-            int d=(int)sqrt(r*r-(x-mx)*(x-mx));
-            if(d<=0)continue;
-            int lo=max(top+4,my-d),hi=min(top+panelH-4,my+d);
-            int c=((int)(32.0*d*d/(r*r))<<24)|(MINT&0xFFFFFF);
-            if(lo<my)ctx.fillGradient(x,lo,x+2,my,MINT&0xFFFFFF,c);
-            if(hi>my)ctx.fillGradient(x,my,x+2,hi,c,MINT&0xFFFFFF);
-        }
-    }
-
-    private static void roundBox(DrawContext c,int x,int y,int w,int h,int radius,int color){
-        c.fill(x,y+radius,x+w,y+h-radius,color);
-        for(int i=0;i<radius;i++){
-            double dy=radius-i-.5;
-            int dx=(int)round(radius-sqrt(radius*radius-dy*dy));
-            c.fill(x+dx,y+i,x+w-dx,y+i+1,color);
-            c.fill(x+dx,y+h-1-i,x+w-dx,y+h-i,color);
         }
     }
 }

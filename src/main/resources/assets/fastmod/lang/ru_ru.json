@@ -1,3 +1,5 @@
 {
-  "fastmod.title.standard": "Обычное меню"
+  "fastmod.title.standard": "Обычное меню",
+  "fastmod.studio.inventory": "Инвентарь",
+  "fastmod.studio.pause": "Меню Esc"
 }
