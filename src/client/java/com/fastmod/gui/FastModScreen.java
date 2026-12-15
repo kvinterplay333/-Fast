@@ -268,6 +268,9 @@ public class FastModScreen extends Screen {
                             Studio.enabled[i]=!Studio.enabled[i];
                         sy+=22;
                     }
+                    if(drawToggle(context,secX+12,sy,panelW-24,19,"dropEquipment",Studio.dropEquipment,mouseX,mouseY,justClicked))
+                        Studio.dropEquipment=!Studio.dropEquipment;
+                    sy+=22;
                     if(drawButton(context,secX+12,sy,panelW-24,20,"Тема  "+(Studio.theme+1)+" / 4",mouseX,mouseY,justClicked))
                         Studio.theme=(Studio.theme+1)%4;
                 } else if(page==5){
@@ -560,6 +563,7 @@ public class FastModScreen extends Screen {
         rounded(ctx,x,y,w,h,5,hover?0xFF2C3949:0xFF1B2330);
         var effect=WorldStyle.Effect.find(label);
         Text caption=switch(label){
+            case "dropEquipment" -> Text.translatable("fastmod.drop.option");
             case "Inventory GUI" -> Text.translatable("fastmod.studio.inventory");
             case "Pause GUI" -> Text.translatable("fastmod.studio.pause");
             default -> Text.literal(effect==null?label:effect.label);

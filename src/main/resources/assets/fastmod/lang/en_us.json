@@ -1,5 +1,12 @@
 {
   "fastmod.title.standard": "Standard menu",
   "fastmod.studio.inventory": "Inventory GUI",
-  "fastmod.studio.pause": "Pause GUI"
+  "fastmod.studio.pause": "Pause GUI",
+  "fastmod.chest.store": "Store",
+  "fastmod.chest.take": "Take all",
+  "fastmod.chest.store.tip": "Store inventory and hotbar in the chest",
+  "fastmod.chest.take.tip": "Take everything that fits in your inventory",
+  "fastmod.drop.main": "Alt + Q  ·  Drop inventory and hotbar",
+  "fastmod.drop.gear": "Alt + Q  ·  Drop all including equipment",
+  "fastmod.drop.option": "Alt + Q includes armor and offhand"
 }

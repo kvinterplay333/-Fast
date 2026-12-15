@@ -4,6 +4,7 @@ import com.fastmod.render.WorldStyle;
 
 import com.fastmod.gui.FastModScreen;
 import com.fastmod.gui.Studio;
+import com.fastmod.gui.InventoryActions;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
@@ -97,7 +98,7 @@ public class FastModClient implements ClientModInitializer {
             if (key < GLFW.GLFW_KEY_SPACE || key > GLFW.GLFW_KEY_LAST) continue;
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
             if (!down) macroPressed.remove(key);
-            else if (macroPressed.add(key) && client.currentScreen == null && client.getNetworkHandler() != null)
+            else if (macroPressed.add(key) && !InventoryActions.ownsKey(key) && client.currentScreen == null && client.getNetworkHandler() != null)
                 client.getNetworkHandler().sendChatCommand(entry.getValue());
         }
     }
@@ -107,6 +108,7 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        InventoryActions.reset();
         com.fastmod.module.StaffList.reset();
         com.fastmod.render.BlockEspCache.reset();
         com.fastmod.render.VisualEffects.reset();
@@ -127,6 +129,7 @@ public class FastModClient implements ClientModInitializer {
     public void onInitializeClient() {
         ModConfig.load();
         Studio.read(0);
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(com.fastmod.gui.FastBrowser::install);
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.util.Identifier.of("fastmod","studio"),Studio::hud);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(com.fastmod.render.NeonWorldRenderer::render);
         if (ModConfig.discordRpcEnabled) DiscordRpcManager.start();
@@ -177,6 +180,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            InventoryActions.tick(client);
             while (openGuiKey.wasPressed()) {
                 if(client.world!=null && client.player!=null) client.setScreen(new FastModScreen());
             }
@@ -202,7 +206,7 @@ public class FastModClient implements ClientModInitializer {
                 int key = ModConfig.getBind(i);
                 boolean pressed = key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST
                     && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
-                if (pressed && !bindPressed[i]) {
+                if (pressed && !bindPressed[i] && !InventoryActions.ownsKey(key)) {
                     WorldStyle.Effect effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[i]);
                     if(effect!=null)WorldStyle.toggle(effect);
                     else switch (i) {

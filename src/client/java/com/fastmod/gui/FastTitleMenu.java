@@ -6,14 +6,11 @@ import java.util.List;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.Identifier;
 
 import static com.fastmod.gui.FastLandscape.MINT;
 import static com.fastmod.gui.FastLandscape.mix;
@@ -24,7 +21,6 @@ import static java.lang.Math.*;
 public final class FastTitleMenu implements FastButtonSkin {
 
     private static final String[] KEYS={"menu.singleplayer","menu.multiplayer","menu.options","menu.quit"};
-    private static final Identifier BACKDROP=Identifier.of("fastmod","dynamic/fast_title");
     private static final int PAPER=0xFFECF4FF;
     // Eleven-pixel outline icons: cube, globe, sliders, exit.
     private static final int[][] ICONS={
@@ -39,10 +35,9 @@ public final class FastTitleMenu implements FastButtonSkin {
     private final MinecraftClient client;
     private final String version;
     private int width,height,left,top,panelW,panelH,header;
-    private long lastFrame,lastUpload;
+    private long lastFrame;
     private double time,response,opening;
-    private FastLandscape landscape;
-    private NativeImageBackedTexture texture;
+    private final FastBackdrop backdrop;
 
     public static ButtonWidget[] find(List<? extends Element> children){
         ButtonWidget[] result=new ButtonWidget[KEYS.length];
@@ -62,6 +57,7 @@ public final class FastTitleMenu implements FastButtonSkin {
 
     public FastTitleMenu(MinecraftClient client,int w,int h,ButtonWidget[] main,ButtonWidget more){
         this.client=client;
+        backdrop=new FastBackdrop(client,"fast_title");
         version="Minecraft "+SharedConstants.getGameVersion().name();
         buttons=Arrays.copyOf(main,5);
         buttons[4]=more;
@@ -82,31 +78,7 @@ public final class FastTitleMenu implements FastButtonSkin {
         buttons[4].setDimensionsAndPosition(panelW-24,20,left+12,top+panelH-26);
     }
 
-    public void release(){
-        if(texture!=null)client.getTextureManager().destroyTexture(BACKDROP);
-        texture=null;
-        landscape=null;
-    }
-
-    private void backdrop(DrawContext ctx,long now,double speed){
-        if(texture==null){
-            int w=clamp(round(width*FastLandscape.H/(float)height),230,840);
-            landscape=new FastLandscape(w,round(panelW*w/(float)width));
-            texture=new NativeImageBackedTexture("Fast aurora",w,FastLandscape.H,false);
-            client.getTextureManager().registerTexture(BACKDROP,texture);
-            lastUpload=0;
-        }
-        int w=landscape.width,h=FastLandscape.H;
-        if(lastUpload==0 || (speed>0&&now-lastUpload>=33_333_333L)){
-            var img=texture.getImage();
-            if(img==null){release();ctx.fill(0,0,width,height,0xFF132049);return;}
-            int[] frame=landscape.frame(time+.82);
-            for(int y=0,k=0;y<h;y++)for(int x=0;x<w;x++)img.setColorArgb(x,y,frame[k++]);
-            texture.upload();
-            lastUpload=now;
-        }
-        ctx.drawTexture(RenderPipelines.GUI_TEXTURED,BACKDROP,0,0,0f,0f,width,height,w,h,w,h);
-    }
+    public void release(){backdrop.release();}
 
     public void render(DrawContext ctx,int w,int h,int mx,int my,float delta){
         if(w!=width||h!=height){release();layout(w,h);}
@@ -117,7 +89,7 @@ public final class FastTitleMenu implements FastButtonSkin {
         time+=dt*speed*.92;
         opening=speed==0?1:min(1,opening+dt/.36);
         response=1-exp(-dt*15);
-        backdrop(ctx,now,speed);
+        backdrop.draw(ctx,width,height,panelW,now,speed,time);
         for(int i=4;i>0;i--)roundBox(ctx,left-2*i,top-i,panelW+4*i,panelH+4*i,12+2*i,0x18020919);
         roundBox(ctx,left,top,panelW,panelH,12,0xFF425668);
         roundBox(ctx,left+1,top+1,panelW-2,panelH-2,11,0xFF0D121D);

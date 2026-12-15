@@ -25,6 +25,7 @@ public final class Studio {
     public static float[] x=homeX.clone(),y=homeY.clone(),size={1,1,1,1,1,1,1};
     private static final int[] colors={0xFF91E6D6,0xFFC6A1FF,0xFFFFB67D,0xFF90BCFF};
     public static int theme,slot;
+    public static boolean dropEquipment;
     private static int drag=-1;
     private static boolean down,dirty;
     private static float dx,dy,hp;
@@ -76,6 +77,7 @@ public final class Studio {
         p.setProperty("visualSpeed",""+ModConfig.visualSpeed);
         p.setProperty("visualGlow",""+ModConfig.visualGlow);
         p.setProperty("theme",""+theme);
+        p.setProperty("dropEquipment",Boolean.toString(dropEquipment));
         p.setProperty("saturation",""+ModConfig.saturation);
         try{
             Path path=file(id),temp=path.resolveSibling(path.getFileName()+".tmp");
@@ -123,6 +125,7 @@ public final class Studio {
         ModConfig.visualSpeed=(int)value(p,"visualSpeed",ModConfig.visualSpeed,10,200);
         ModConfig.visualGlow=(int)value(p,"visualGlow",ModConfig.visualGlow,0,100);
         theme=(int)value(p,"theme",0,0,3);
+        dropEquipment=Boolean.parseBoolean(p.getProperty("dropEquipment","false"));
         ModConfig.saturation=(int)value(p,"saturation",1,0,3);
         return true;
     }
@@ -139,6 +142,7 @@ public final class Studio {
     }
     public static void hud(DrawContext ctx,net.minecraft.client.render.RenderTickCounter counter){
         var c=MinecraftClient.getInstance();
+        if(c.currentScreen==null)InventoryActions.warning(c,ctx);
         if(c.player==null||c.world==null||c.currentScreen instanceof FastModScreen||c.options.hudHidden)return;
         if(!(c.currentScreen instanceof ChatScreen)&&!enabled[0]&&!enabled[1]&&!enabled[2]&&!enabled[9])return;
         var win=c.getWindow();

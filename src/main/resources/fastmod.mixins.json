@@ -15,6 +15,9 @@
     "WorldFogMixin",
     "TitleButtonMixin",
     "InventoryThemeMixin",
+    "InventoryShortcutMixin",
+    "ChestToolsMixin",
+    "BrowserListMixin",
     "PauseThemeMixin",
     "RecordNoticeMixin",
     "LightmapFullBrightMixin"
