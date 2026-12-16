@@ -54,7 +54,7 @@ public class ModConfig {
     public static int aimRange = 4, aimFov = 60, aimSpeed = 5;
     public static int targetHoldSeconds = 5;
     public static int aimHoldSeconds = 5;
-    public static boolean aimHostile = true, aimPassive = false, aimPlayers = false, aimLastHitOnly = false;
+    public static boolean aimHostile = true, aimPassive = false, aimPlayers = true, aimLastHitOnly = false;
     public enum AimMode { FreeAim, LegitAim, Instant360, AdvancedSmooth;
         public AimMode next() { return values()[(ordinal()+1)%values().length]; }
     }
@@ -151,7 +151,7 @@ public class ModConfig {
         parkourRadius = 12; parkourDistance = 5; parkourDrop = 1; parkourRise = 1.5; parkourRotation = 180;
         elytraMode = ElytraMode.Boost; elytraBoost = 10;
         aimRange = 4; aimFov = 60; aimSpeed = 5; targetHoldSeconds = 5;
-        aimHoldSeconds = 5; aimHostile = true; aimPassive = aimPlayers = aimLastHitOnly = false;
+        aimHoldSeconds = 5; aimHostile = true; aimPlayers = true; aimPassive = aimLastHitOnly = false;
         aimMode = AimMode.AdvancedSmooth; aimPriority = AimPriority.Angle;
         attackEffectMode = 0; zoomFov = 70; zoomSmooth = 8; zoomStep = 18;
         for(int i=2;i<BIND_NAMES.length;i++) setBind(i, GLFW.GLFW_KEY_UNKNOWN);

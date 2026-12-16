@@ -26,7 +26,7 @@ public final class PracticeAim {
         return false;
     }
     private static boolean active(MinecraftClient client) {
-        return ModConfig.aimAssistEnabled && !ModConfig.killAuraEnabled
+        return ModConfig.aimAssistEnabled
                 && client.player != null && client.world != null && client.currentScreen == null
                 && !client.isPaused() && client.isWindowFocused() && client.getCameraEntity() == client.player
                 && client.player.isAlive() && !client.player.isSpectator() && !client.player.isUsingItem();
@@ -42,6 +42,7 @@ public final class PracticeAim {
     }
 
     public static void tick(MinecraftClient client) {
+        if (!ModConfig.aimAssistEnabled) { reset(); return; }
         if (!active(client)) {
             select(null);
             return;
@@ -60,7 +61,7 @@ public final class PracticeAim {
         double best = Double.POSITIVE_INFINITY;
         var eye = p.getEyePos();
         for (var entity : client.world.getEntities()) {
-            if (!(entity instanceof LivingEntity mob) || mob == p || !mob.isAlive()
+            if (!(entity instanceof LivingEntity mob) || mob == p || !mob.isAlive() || mob.isRemoved()
                     || mob.isSpectator() || !mob.canHit() || !accepts(mob)) continue;
             if (ModConfig.aimLastHitOnly && mob != lastHit) continue;
             double distance = mob.getBoundingBox().squaredMagnitude(eye);
@@ -96,7 +97,7 @@ public final class PracticeAim {
             return;
         }
         long now = System.nanoTime();
-        float dt = frameAt == 0 ? 0 : Math.clamp((now - frameAt) * 1e-9f, 0f, 0.05f);
+        float dt = frameAt == 0 ? 1f / 120f : Math.clamp((now - frameAt) * 1e-9f, 0f, 0.05f);
         frameAt = now;
         var p = client.player;
         var diff = selected.getLerpedPos(progress).add(0, selected.getHeight() * 0.5, 0)

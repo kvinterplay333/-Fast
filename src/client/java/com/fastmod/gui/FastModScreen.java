@@ -31,6 +31,9 @@ public class FastModScreen extends Screen {
     }
     private int visualPage;
     private int staffPage;
+    private boolean showAntiCheat;
+    private long nextCheck;
+    private com.fastmod.module.AntiCheatInfo.Result antiCheat;
     private final long openedAt = System.nanoTime();
     private int ACCENT;
     private static final int[] ORDER={0,12,1,3,7,8,10,2,4,5,6,9,11};
@@ -340,6 +343,25 @@ public class FastModScreen extends Screen {
                     sy+=26;
                     ModConfig.visualGlow=drawSlider(context,secX+12,sy,panelW-24,20,"Glow","%",0,100,ModConfig.visualGlow,mouseX,mouseY,isMouseDown);
                 } else if(page==9) {
+                    if(drawButton(context,secX+12,sy,110,19,(showAntiCheat?"":"• ")+"Staff",mouseX,mouseY,justClicked))showAntiCheat=false;
+                    if(drawButton(context,secX+128,sy,110,19,(showAntiCheat?"• ":"")+"AntiCheat",mouseX,mouseY,justClicked)){
+                        showAntiCheat=true;
+                        nextCheck=0;
+                    }
+                    sy+=24;
+                    if(showAntiCheat){
+                        if(antiCheat==null || nextCheck==0 || now>=nextCheck){
+                            antiCheat=com.fastmod.module.AntiCheatInfo.read(client);
+                            nextCheck=now+1_000_000_000L;
+                        }
+                        rounded(context,secX+12,sy,panelW-24,78,7,0xFF1B2738);
+                        int cx=secX+panelW/2;
+                        context.drawCenteredTextWithShadow(textRenderer,Text.literal("Упоминания античита"),cx,sy+10,0xFFCAD7EB);
+                        context.drawCenteredTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(antiCheat.names(),212)),cx,sy+32,ACCENT);
+                        context.drawCenteredTextWithShadow(textRenderer,Text.literal(antiCheat.source()),cx,sy+54,0xFFCAD7EB);
+                        context.drawCenteredTextWithShadow(textRenderer,Text.literal("Только открытые данные сервера"),cx,sy+96,0xFFCAD7EB);
+                        context.drawCenteredTextWithShadow(textRenderer,Text.literal("Установка плагина не подтверждена"),cx,sy+111,0xFFCAD7EB);
+                    }else{
                     if(drawToggle(context,secX+12,sy,panelW-24,22,"StaffList",ModConfig.staffListEnabled,mouseX,mouseY,justClicked)) ModConfig.staffListEnabled=!ModConfig.staffListEnabled;
                     sy+=24;
                     if(drawToggle(context,secX+12,sy,panelW-24,20,"Staff HUD",Studio.enabled[9],mouseX,mouseY,justClicked))Studio.enabled[9]=!Studio.enabled[9];
@@ -347,9 +369,9 @@ public class FastModScreen extends Screen {
                     context.drawCenteredTextWithShadow(textRenderer,Text.literal("Рядом ≤32 м · V: ваниш · ? неизвестно"),secX+panelW/2,sy,0xFFCFC5DF);
                     sy+=16;
                     var rows=com.fastmod.module.StaffList.rows();
-                    int pages=Math.max(1,(rows.size()+7)/8);
+                    int pages=Math.max(1,(rows.size()+6)/7);
                     staffPage=Math.clamp(staffPage,0,pages-1);
-                    for(int n=staffPage*8;n<Math.min(rows.size(),staffPage*8+8);n++){
+                    for(int n=staffPage*7;n<Math.min(rows.size(),staffPage*7+7);n++){
                         var row=rows.get(n);
                         rounded(context,secX+12,sy,panelW-24,17,4,0xFF292532);
                         String name=textRenderer.trimToWidth(row.role()+" "+row.name(),Math.max(20,panelW-36-textRenderer.getWidth(row.status())));
@@ -363,6 +385,7 @@ public class FastModScreen extends Screen {
                     if(drawButton(context,secX+12,foot,26,18,"<",mouseX,mouseY,justClicked)) staffPage=Math.max(0,staffPage-1);
                     if(drawButton(context,secX+panelW-38,foot,26,18,">",mouseX,mouseY,justClicked)) staffPage=Math.min(pages-1,staffPage+1);
                     context.drawCenteredTextWithShadow(textRenderer,Text.literal((staffPage+1)+"/"+pages+" | "+rows.size()),secX+panelW/2,foot+5,0xFFCFC5DF);
+                    }
                 } else {
                     if(drawToggle(context,secX+12,sy,panelW-24,20,"AimAssist",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
                     sy+=22;
