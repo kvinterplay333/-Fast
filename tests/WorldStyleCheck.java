@@ -20,6 +20,8 @@ public class WorldStyleCheck {
             quality=level;
             flags.add(Effect.BLOOM);
             speed=135;
+            amount=level*60; lifetime=1+level*6; motion=260; particleSize=185;
+            trajectory=scene.ordinal()%PATHS.length; allDimensions=level%2==0;
             var saved=new Properties();
             write(saved);
             assert saved.stringPropertyNames().stream().allMatch(k->k.startsWith("world."));
@@ -46,7 +48,11 @@ public class WorldStyleCheck {
         damaged.setProperty("world.density","9999");
         damaged.setProperty("world.quality","-4");
         damaged.setProperty("world.flake","99");
+        damaged.setProperty("world.lifetime","0");
+        damaged.setProperty("world.amount","9000");
+        damaged.setProperty("world.trajectory","99");
         read(damaged);
+        assert lifetime==1 && amount==200 && trajectory==PATHS.length-1;
         assert scene==Scene.FAST&&speed==100&&density==100&&quality==0&&kind()==Flake.LEAF;
         assert mix(0xFFFFFF,0x000000,0)==0xFFFFFF;
         assert mix(0xFFFFFF,0x000000,1)==0;

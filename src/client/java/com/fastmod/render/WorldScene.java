@@ -49,8 +49,8 @@ final class WorldScene {
         if(mc.world.getRegistryKey()==World.OVERWORLD && cam.getSubmersionType()==CameraSubmersionType.NONE){
             double sky=WorldMotion.exposure*(1-.82*mc.world.getRainGradient(r.partial));
             if(sky>.025)r.sky(max(48,mc.options.getClampedViewDistance()*20.0),sky);
-            r.air();
         }
+        if(cam.getSubmersionType()==CameraSubmersionType.NONE && (allDimensions || mc.world.getRegistryKey()==World.OVERWORLD))r.air();
         r.path(mc,cam.isThirdPerson());
         r.ground();
         if(on(Effect.OUTLINE)&&!mc.options.hudHidden&&mc.crosshairTarget instanceof BlockHitResult hit

@@ -438,6 +438,7 @@ public class FastModScreen extends Screen {
         int x=left+12,y=top+9,w=226;
         var scene=WorldStyle.scene;
         WorldPreview.draw(c,x,y,scene,now);
+        if(worldTab==4 && WorldStyle.on(WorldStyle.Effect.MOTES))particlePreview(c,x,y,now);
         int chosen=scene.ordinal();
         if(drawButton(c,x+5,y+20,19,19,"<",mx,my,click))chosen--;
         if(drawButton(c,x+w-24,y+20,19,19,">",mx,my,click))chosen++;
@@ -454,11 +455,11 @@ public class FastModScreen extends Screen {
         }
         y+=62;
         for(int i=0;i<WORLD_TABS.length;i++){
-            int tx=x+45*i;
-            boolean over=hit(tx,y,44,18,mx,my);
+            int tx=x+42*i,tw=i==4?58:40;
+            boolean over=hit(tx,y,tw,18,mx,my);
             if(over&&click){worldTab=i;waitingForBind=-1;}
-            rounded(c,tx,y,44,18,4,worldTab==i?0xFF304454:over?0xFF29394B:0xFF1B2330);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal(WORLD_TABS[i]),tx+22,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
+            rounded(c,tx,y,tw,18,4,worldTab==i?0xFF304454:over?0xFF29394B:0xFF1B2330);
+            c.drawCenteredTextWithShadow(textRenderer,Text.literal(WORLD_TABS[i]),tx+tw/2,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
         }
         y+=22;
         group=40+worldTab;
@@ -472,6 +473,8 @@ public class FastModScreen extends Screen {
             WorldStyle.lifetime=drawSlider(c,x,y+84,w,18,"Время жизни"," с",1,20,WorldStyle.lifetime,mx,my,down);
             WorldStyle.motion=drawSlider(c,x,y+105,w,18,"Скорость","%",0,300,WorldStyle.motion,mx,my,down);
             WorldStyle.particleSize=drawSlider(c,x,y+126,w,18,"Размер","%",25,300,WorldStyle.particleSize,mx,my,down);
+            if(drawToggle(c,x,y+147,w,18,"В пещерах, Незере и Энде",WorldStyle.allDimensions,mx,my,click))
+                WorldStyle.allDimensions=!WorldStyle.allDimensions;
         }else if(worldTab==3){
             if(drawButton(c,x,y,w,18,"Качество  ·  "+WorldStyle.QUALITY[WorldStyle.quality],mx,my,click))
                 WorldStyle.quality=(WorldStyle.quality+1)%WorldStyle.QUALITY.length;
@@ -514,6 +517,32 @@ public class FastModScreen extends Screen {
             !WorldStyle.on(WorldStyle.Effect.WORLD)?"Эффекты выключены  ·  вкладка Небо":
             WorldStyle.intensity==0?"Яркость 0%  ·  вкладка Вид":"Удерживай ПКМ для просмотра";
         c.drawCenteredTextWithShadow(textRenderer,Text.literal(hint),x+w/2,top+266,0xFFA9BECF);
+    }
+
+    private void particlePreview(DrawContext c,int x,int y,long now){
+        int n=(WorldStyle.amount+3)/4;
+        double clock=now*1e-9;
+        for(int i=0;i<n;i++){
+            double u=(clock/WorldStyle.lifetime+i*.61803399)%1;
+            double t=u*WorldStyle.lifetime*WorldStyle.motion*.01;
+            double phase=i*2.39+t;
+            double px=12+(i*73)%202,py=5+(i*19)%45;
+            switch(WorldStyle.trajectory){
+                case 1 -> {px+=3*Math.sin(phase);py+=t*7;}
+                case 2 -> py-=t*7;
+                case 3 -> {px+=9*Math.cos(phase*1.6);py+=3*Math.sin(phase*1.6)-t*3;}
+                case 4 -> {px+=14*Math.sin(phase);py+=5*Math.sin(phase*3);}
+                case 5 -> {px+=12*Math.sin(phase*1.6);py+=6*Math.cos(phase*1.6);}
+                case 6 -> {px+=t*14;py+=t*17;}
+                default -> {px+=4*Math.sin(phase)+t*2;py+=2*Math.cos(phase);}
+            }
+            int sx=x+3+Math.floorMod((int)px,219),sy=y+3+Math.floorMod((int)py,50);
+            int tint=WorldStyle.mix(WorldStyle.scene.a,WorldStyle.scene.b,.5+.5*Math.sin(i));
+            int a=(int)(245*Math.min(1,Math.min(u*6,(1-u)*5)));
+            int size=1+WorldStyle.particleSize/100;
+            c.fill(sx-1,sy-1,sx+size+1,sy+size+1,((a/4)<<24)|tint);
+            c.fill(sx,sy,sx+size,sy+size,(a<<24)|tint);
+        }
     }
 
     private void setBind(int index, int key) {

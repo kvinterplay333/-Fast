@@ -114,12 +114,13 @@ final class WorldMotion {
             BlockPos eye=BlockPos.ofFloored(p.getEyePos());
             float sky=w.getLightLevel(net.minecraft.world.LightType.SKY,eye)/15f;
             exposure+=(sky-exposure)*.18f;
-            populate(w,pos);
-        }else {air.clear();exposure=0;}
+        }else exposure=0;
+        if(w.getRegistryKey()==World.OVERWORLD || allDimensions)populate(w,pos);
+        else air.clear();
         previous=pos;grounded=land;wet=water;
     }
     private static void populate(ClientWorld w,Vec3d playerPos){
-        int ambient=budget()*density/100;
+        int ambient=w.getRegistryKey()==World.OVERWORLD?budget()*density/100:0;
         int[] limits={on(Effect.MOTES)?amount:0,on(Effect.FIREFLIES)?ambient/3:0,on(Effect.MIST)?ambient/8:0};
         double limit=(radius+3.0)*(radius+3.0);
         int[] count=new int[3];
@@ -137,7 +138,7 @@ final class WorldMotion {
             int attempts=mode==0?4+amount/(10*lifetime):2+quality;
             for(int i=0;i<attempts && count[mode]<limits[mode];i++){
                 double angle=rng.nextDouble()*Math.PI*2,dist=2+(radius-2)*Math.sqrt(rng.nextDouble());
-                Vec3d point=playerPos.add(Math.cos(angle)*dist,mode==0?1+rng.nextDouble()*6:2.5,Math.sin(angle)*dist);
+                Vec3d point=playerPos.add(Math.cos(angle)*dist,mode==0?.35+rng.nextDouble()*(allDimensions && exposure<.25?2:6):2.5,Math.sin(angle)*dist);
                 BlockPos b=BlockPos.ofFloored(point);
                 if(!loaded(w,b))continue;
                 if(mode!=0){
@@ -147,7 +148,8 @@ final class WorldMotion {
                     point=new Vec3d(point.x,b.getY()+1+(mode==1?.5+rng.nextDouble()*1.25:.12),point.z);
                     b=BlockPos.ofFloored(point);
                 }
-                if(!w.getBlockState(b).isAir()||w.getLightLevel(net.minecraft.world.LightType.SKY,b)<4)continue;
+                if(!w.getBlockState(b).isAir())continue;
+                if((mode!=0||!allDimensions) && w.getLightLevel(net.minecraft.world.LightType.SKY,b)<4)continue;
                 air.add(new Speck(type,point,mode==0?lifetime*20:70+rng.nextInt(85)));count[mode]++;
             }
         }

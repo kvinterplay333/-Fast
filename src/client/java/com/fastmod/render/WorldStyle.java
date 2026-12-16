@@ -66,6 +66,7 @@ public final class WorldStyle {
     public static final String[] TRAILS={"Лента","Плазма","Кристаллы"};
     public static final String[] JUMPS={"Классика","Разряд","Орбита"};
     public static final String[] PATHS={"По стилю","Снегопад","Вверх","Спираль","Волна","Орбита","Метеорный дождь"};
+    public static boolean allDimensions;
     public static int trajectory,amount,lifetime,motion,particleSize;
     public static final String[] FLAKES={"По стилю","Искры","Лепестки","Снег","Угли","Листья"};
     public static final EnumSet<Effect> flags=EnumSet.noneOf(Effect.class);
@@ -88,6 +89,7 @@ public final class WorldStyle {
             Effect.LAND,Effect.OUTLINE,Effect.TRAIL,Effect.MIST));
         quality=1;density=75;speed=100;intensity=72;radius=14;scale=100;length=16;
         trail=0;jump=1;
+        allDimensions=true;
         trajectory=0;amount=36;lifetime=6;motion=100;particleSize=100;
         select(Scene.FAST);
     }
@@ -133,6 +135,7 @@ public final class WorldStyle {
 
     public static void write(Properties p){
         p.setProperty("world.scene",scene.name());
+        p.setProperty("world.allDimensions",Boolean.toString(allDimensions));
         for(Effect e:ALL)p.setProperty("world."+e.name(),Boolean.toString(flags.contains(e)));
         int[] values={quality,density,speed,intensity,radius,scale,length,trail,jump,flake,trajectory,amount,lifetime,motion,particleSize};
         for(int i=0;i<values.length;i++)p.setProperty("world."+KEYS[i],Integer.toString(values[i]));
@@ -166,6 +169,7 @@ public final class WorldStyle {
         length=number(p,"length",length,5,32);
         trail=number(p,"trail",trail,0,TRAILS.length-1);
         jump=number(p,"jump",jump,0,JUMPS.length-1);
+        allDimensions=Boolean.parseBoolean(p.getProperty("world.allDimensions","true"));
         trajectory=number(p,"trajectory",0,0,PATHS.length-1);
         amount=number(p,"amount",budget()*density/100,0,200);
         lifetime=number(p,"lifetime",6,1,20);
