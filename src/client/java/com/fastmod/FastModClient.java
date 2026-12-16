@@ -25,6 +25,7 @@ import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 
@@ -265,13 +266,13 @@ public class FastModClient implements ClientModInitializer {
 
             AutoParkour.tick(client);
             ElytraFly.tick(client);
-            com.fastmod.module.PracticeAim.tick(client);
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
             } else {
                 ModConfig.currentTarget = null;
+                resetDelay();
             }
-
+            com.fastmod.module.PracticeAim.tick(client);
 
         });
     }
@@ -280,12 +281,10 @@ public class FastModClient implements ClientModInitializer {
         LivingEntity target = findTarget(client);
         if (target != ModConfig.currentTarget) resetDelay();
         ModConfig.currentTarget = target;
-        if (target == null) { extraDelayTicks = 0; currentExtraDelay = -1; return; }
-        if (client.isInSingleplayer() && !(target instanceof PlayerEntity) && !client.player.canSee(target)) { resetDelay(); return; }
-
-        if (Float.compare(client.player.getAttackCooldownProgress(0.5F), 1.0F) == -1) {
-            extraDelayTicks = 0;
-            currentExtraDelay = -1;
+        // Use the same entity the vanilla camera actually intersects.
+        if (target == null || !(client.crosshairTarget instanceof EntityHitResult hit)
+                || hit.getEntity() != target || client.player.getAttackCooldownProgress(0.0F) < 1.0F) {
+            resetDelay();
             return;
         }
         if (currentExtraDelay < 0) {
@@ -328,38 +327,29 @@ public class FastModClient implements ClientModInitializer {
     }
 
     private LivingEntity findTarget(MinecraftClient client) {
-        if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
-            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive()) {
-                double dist = client.isInSingleplayer() && !(ModConfig.lockedTarget instanceof PlayerEntity)
-                    ? Math.sqrt(ModConfig.lockedTarget.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
-                    : client.player.distanceTo(ModConfig.lockedTarget);
-                if (Double.compare(dist, ModConfig.killAuraRange) != 1 && (ModConfig.silentEnabled || isWithinFov(client, ModConfig.lockedTarget, ModConfig.killAuraFov))) {
-                    return ModConfig.lockedTarget;
-                }
-            }
-            return null;
-        }
-
-        LivingEntity closest = null;
-        double closestDist = ModConfig.killAuraRange;
-
+        var player = client.player;
+        if (!player.isAlive() || player.isSpectator() || player.isUsingItem() || client.isPaused()
+                || !client.isWindowFocused() || client.getCameraEntity() != player) return null;
+        double reach = Math.min(ModConfig.killAuraRange, player.getEntityInteractionRange());
+        var eye = player.getEyePos();
+        Entity pointed = client.crosshairTarget instanceof EntityHitResult hit ? hit.getEntity() : null;
+        LivingEntity best = null;
+        double bestScore = Double.POSITIVE_INFINITY;
         for (Entity entity : client.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (living == client.player || !living.isAlive()) continue;
-            if (!matchesFilter(living)) continue;
-            if (client.isInSingleplayer() && !(living instanceof PlayerEntity) && !client.player.canSee(living)) continue;
-
-            double dist = client.isInSingleplayer() && !(living instanceof PlayerEntity)
-                    ? Math.sqrt(living.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
-                    : client.player.distanceTo(living);
-            if (Double.compare(dist, closestDist) == 1) continue;
-
-            if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
-                closest = living;
-                closestDist = dist;
+            if (!(entity instanceof LivingEntity living) || living == player || !living.isAlive()
+                    || living.isRemoved() || living.isSpectator() || !living.canHit() || !matchesFilter(living)) continue;
+            if (ModConfig.silentEnabled && living != pointed) continue;
+            double distance = living.getBoundingBox().squaredMagnitude(eye);
+            if (distance > reach * reach || !isWithinFov(client, living, ModConfig.killAuraFov)
+                    || !player.canSee(living)) continue;
+            if (living == pointed) return living;
+            double score = living == ModConfig.currentTarget ? distance * 0.9 : distance;
+            if (score < bestScore) {
+                best = living;
+                bestScore = score;
             }
         }
-        return closest;
+        return best;
     }
 
     private boolean matchesFilter(LivingEntity entity) {

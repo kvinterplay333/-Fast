@@ -14,6 +14,7 @@ public final class AntiCheatInfo {
     }
     private static final Label[] KNOWN={
         new Label("GrimAC","grim[ -]?ac|grim anticheat|(?:античит|anticheat)[: ]+grim"),
+        new Label("Shard","shard[ -]?ac|shard anticheat|(?:античит|anticheat)[: ]+shard"),
         new Label("Matrix","matrix(?:[ -]?ac| anticheat)|(?:античит|anticheat)[: ]+matrix"),
         new Label("Vulcan","vulcan(?:[ -]?ac| anticheat)|(?:античит|anticheat)[: ]+vulcan"),
         new Label("Spartan","spartan(?:[ -]?ac| anticheat)|(?:античит|anticheat)[: ]+spartan"),

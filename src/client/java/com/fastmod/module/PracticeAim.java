@@ -25,8 +25,12 @@ public final class PracticeAim {
         if(target instanceof PassiveEntity) return ModConfig.aimPassive;
         return false;
     }
+    private static boolean enabled() {
+        return ModConfig.killAuraEnabled ? !ModConfig.silentEnabled : ModConfig.aimAssistEnabled;
+    }
+
     private static boolean active(MinecraftClient client) {
-        return ModConfig.aimAssistEnabled
+        return enabled()
                 && client.player != null && client.world != null && client.currentScreen == null
                 && !client.isPaused() && client.isWindowFocused() && client.getCameraEntity() == client.player
                 && client.player.isAlive() && !client.player.isSpectator() && !client.player.isUsingItem();
@@ -42,9 +46,15 @@ public final class PracticeAim {
     }
 
     public static void tick(MinecraftClient client) {
-        if (!ModConfig.aimAssistEnabled) { reset(); return; }
+        if (!enabled()) { reset(); return; }
         if (!active(client)) {
             select(null);
+            return;
+        }
+        // One target for camera and attack. Keep standalone AimAssist filters independent.
+        if (ModConfig.killAuraEnabled) {
+            lastHit = null;
+            select(ModConfig.currentTarget);
             return;
         }
         var p = client.player;
