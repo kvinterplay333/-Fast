@@ -2,7 +2,7 @@ package com.fastmod.gui;
 
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.PressableWidget;
 
 import static com.fastmod.gui.FastLandscape.mix;
 import static com.fastmod.gui.FastPanels.*;
@@ -11,17 +11,17 @@ import static java.lang.Math.*;
 /** A skin for existing list buttons and the two small chest controls. */
 public final class FastActionButton implements FastButtonSkin {
     public static final int NORMAL=0, PRIMARY=1, DELETE=2, STORE=3, TAKE=4;
-    private final ButtonWidget button;
+    private final PressableWidget button;
     private final TextRenderer font;
     private long last;
     private double hover,clock;
 
-    private FastActionButton(ButtonWidget button,TextRenderer font){
+    private FastActionButton(PressableWidget button,TextRenderer font){
         this.button=button;
         this.font=font;
     }
 
-    public static void attach(ButtonWidget button,TextRenderer font,int style){
+    public static void attach(PressableWidget button,TextRenderer font,int style){
         ((Target)(Object)button).fastmod$attach(new FastActionButton(button,font),style);
     }
 

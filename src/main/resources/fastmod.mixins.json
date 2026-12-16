@@ -20,7 +20,15 @@
     "BrowserListMixin",
     "PauseThemeMixin",
     "RecordNoticeMixin",
-    "LightmapFullBrightMixin"
+    "LightmapFullBrightMixin",
+    "HotbarThemeMixin",
+    "DebugThemeMixin",
+    "TerrainThemeMixin",
+    "ProgressThemeMixin",
+    "ReloadThemeMixin",
+    "SliderThemeMixin",
+    "InventoryBlurMixin",
+    "BlurGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

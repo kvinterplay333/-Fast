@@ -4,6 +4,13 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.option.GameOptionsScreen;
+import net.minecraft.client.gui.screen.option.OptionsScreen;
+import net.minecraft.client.gui.screen.pack.PackScreen;
+import net.minecraft.client.gui.screen.world.CreateWorldScreen;
+import net.minecraft.client.gui.screen.ConfirmScreen;
+import net.minecraft.client.gui.screen.DisconnectedScreen;
+import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -29,7 +36,46 @@ public final class FastBrowser {
     private double time;
     private int accent;
 
+    public static boolean settings(Screen s){
+        if(s instanceof PackScreen)return Studio.ui[Studio.PACKS];
+        return Studio.ui[Studio.SETTINGS] && (s instanceof GameOptionsScreen || s instanceof OptionsScreen
+                || s instanceof CreateWorldScreen || s instanceof ConfirmScreen
+                || s instanceof DisconnectedScreen || s instanceof ConnectScreen);
+    }
+
     public static void install(MinecraftClient client,Screen screen,int w,int h){
+        if(settings(screen)){
+            FastBackdrop sky=new FastBackdrop(client,"fast_settings");
+            java.util.List<EntryListWidget<?>> lists=new java.util.ArrayList<>();
+            for(var element:screen.children()){
+                if(element instanceof EntryListWidget<?> entries){
+                    lists.add(entries);
+                    new FastBrowser(client,screen,entries);
+                }
+            }
+            ScreenEvents.afterBackground(screen).register((s,c,mx,my,delta)->{
+                int width=s.width,height=s.height;
+                if(width<100||height<80)return;
+                long now=System.nanoTime();
+                if(client.world==null){
+                    double speed=client.options.getPanoramaSpeed().getValue();
+                    sky.draw(c,width,height,min(320,width-30),now,speed,now*1e-9*speed);
+                }
+                c.fillGradient(0,0,width,height,0xC30B1120,0x95111E32);
+                if(width>=380)logo(c,30,15,1,Studio.accent());
+                for(var list:lists){
+                    int y=list.getY(),end=list.getBottom();
+                    int wide=min(list.getWidth(),list.getRowWidth()+18);
+                    if(end-y<20||wide<22)continue;
+                    int x=list.getX()+(list.getWidth()-wide)/2;
+                    roundBox(c,x,y,wide,end-y,8,0xCC0D1321);
+                    c.fill(x+12,y,x+wide-12,y+1,0xFF43556C);
+                }
+                glow(c,mx,my,0,0,width,height,Studio.accent());
+            });
+            ScreenEvents.remove(screen).register(s->sky.release());
+            return;
+        }
         if(!Studio.enabled[Studio.TITLE] || !(screen instanceof SelectWorldScreen
                 || screen instanceof MultiplayerScreen))return;
         for(var element:screen.children()){

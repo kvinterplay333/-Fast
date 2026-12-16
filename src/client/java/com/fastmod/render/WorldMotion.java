@@ -119,35 +119,37 @@ final class WorldMotion {
         previous=pos;grounded=land;wet=water;
     }
     private static void populate(ClientWorld w,Vec3d playerPos){
-        int cap=budget()*density/100;
-        int weights=(on(Effect.MOTES)?6:0)+(on(Effect.FIREFLIES)?3:0)+(on(Effect.MIST)?1:0);
-        if(weights==0||cap==0){air.clear();return;}
+        int ambient=budget()*density/100;
+        int[] limits={on(Effect.MOTES)?amount:0,on(Effect.FIREFLIES)?ambient/3:0,on(Effect.MIST)?ambient/8:0};
         double limit=(radius+3.0)*(radius+3.0);
         int[] count=new int[3];
         for(int i=air.size()-1;i>=0;i--){
-            Speck s=air.get(i);s.age+=speed*.01;
-            if(!on(s.effect)||s.age>=s.life||s.origin.squaredDistanceTo(playerPos)>limit||i>=cap)air.remove(i);
-            else count[s.effect==Effect.MOTES?0:s.effect==Effect.FIREFLIES?1:2]++;
+            Speck s=air.get(i);
+            int k=s.effect==Effect.MOTES?0:s.effect==Effect.FIREFLIES?1:2;
+            s.age+=k==0?1:speed*.01;
+            if(count[k]>=limits[k] || s.age>=(k==0?lifetime*20:s.life) ||
+                    s.origin.squaredDistanceTo(playerPos)>limit)air.remove(i);
+            else count[k]++;
         }
-        // Avoid unbounded terrain scans in caves or near unloaded chunks.
-        for(int i=0;i<4+quality*2 && air.size()<cap;i++){
-            int mode=(int)((ticks+i)%3);
+        // Separate budgets keep short-lived flakes from starving the ground effects.
+        for(int mode=0;mode<3;mode++){
             Effect type=mode==0?Effect.MOTES:mode==1?Effect.FIREFLIES:Effect.MIST;
-            int share=mode==0?6:mode==1?3:1;
-            if(!on(type)||count[mode]>=(cap*share+weights-1)/weights)continue;
-            double angle=rng.nextDouble()*Math.PI*2,dist=2+(radius-2)*Math.sqrt(rng.nextDouble());
-            Vec3d point=playerPos.add(Math.cos(angle)*dist,mode==0?1+rng.nextDouble()*6:2.5,Math.sin(angle)*dist);
-            BlockPos b=BlockPos.ofFloored(point);
-            if(!loaded(w,b))continue;
-            if(mode!=0){
-                int depth=0;
-                while(depth<6&&w.getBlockState(b).isAir()){b=b.down();depth++;}
-                if(depth==0||!floor(w,b))continue;
-                point=new Vec3d(point.x,b.getY()+1+(mode==1?.5+rng.nextDouble()*1.25:.12),point.z);
-                b=BlockPos.ofFloored(point);
+            int attempts=mode==0?4+amount/(10*lifetime):2+quality;
+            for(int i=0;i<attempts && count[mode]<limits[mode];i++){
+                double angle=rng.nextDouble()*Math.PI*2,dist=2+(radius-2)*Math.sqrt(rng.nextDouble());
+                Vec3d point=playerPos.add(Math.cos(angle)*dist,mode==0?1+rng.nextDouble()*6:2.5,Math.sin(angle)*dist);
+                BlockPos b=BlockPos.ofFloored(point);
+                if(!loaded(w,b))continue;
+                if(mode!=0){
+                    int depth=0;
+                    while(depth<6&&w.getBlockState(b).isAir()){b=b.down();depth++;}
+                    if(depth==0||!floor(w,b))continue;
+                    point=new Vec3d(point.x,b.getY()+1+(mode==1?.5+rng.nextDouble()*1.25:.12),point.z);
+                    b=BlockPos.ofFloored(point);
+                }
+                if(!w.getBlockState(b).isAir()||w.getLightLevel(net.minecraft.world.LightType.SKY,b)<4)continue;
+                air.add(new Speck(type,point,mode==0?lifetime*20:70+rng.nextInt(85)));count[mode]++;
             }
-            if(!w.getBlockState(b).isAir()||w.getLightLevel(net.minecraft.world.LightType.SKY,b)<4)continue;
-            air.add(new Speck(type,point,70+rng.nextInt(85)));count[mode]++;
         }
     }
 }

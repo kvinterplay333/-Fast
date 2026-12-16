@@ -134,18 +134,37 @@ final class WorldScene {
         Flake type=kind();
         for(var s:WorldMotion.air){
             if(!on(s.effect))continue;
-            double age=s.age+partial*speed*.01;
-            double u=min(1,age/s.life),phase=s.phase+age*.038*s.drift;
+            boolean mote=s.effect==Effect.MOTES;
+            double age=s.age+partial*(mote?1:speed*.01);
+            double u=min(1,age/(mote?lifetime*20:s.life));
+            double travel=mote?age*motion*.01:age;
+            double phase=s.phase+travel*.038*s.drift;
             double fade=min(1,min(u*6,(1-u)*5));
             int rgb=mix(primaryColor,secondaryColor,(sin(s.phase)+1)*.5);
             Vec3d p=s.origin.add(sin(phase)*.64,.18*sin(phase*1.7),cos(phase)*.57);
             boolean falling=type==Flake.SNOW||type==Flake.PETAL||type==Flake.LEAF;
-            if(s.effect==Effect.MOTES)p=p.add(1.35*u,falling?-age*.038:type==Flake.EMBER?age*.026:0,0);
+            if(mote){
+                double a=phase*1.6;
+                p=switch(trajectory){
+                    case 1 -> s.origin.add(.36*sin(phase),-travel*.047,.32*cos(phase));
+                    case 2 -> s.origin.add(.32*sin(phase),travel*.032,.26*cos(phase));
+                    case 3 -> s.origin.add(1.2*cos(a),travel*.018,1.2*sin(a));
+                    case 4 -> s.origin.add(2*sin(phase),.72*sin(phase*3),.65*cos(phase));
+                    case 5 -> s.origin.add(1.9*sin(a),.24*cos(a*2),1.9*cos(a));
+                    case 6 -> s.origin.add(travel*.074,-travel*.09,travel*.015);
+                    default -> p.add(travel*.012,falling?-travel*.038:type==Flake.EMBER?travel*.026:0,0);
+                };
+            }
             Vec3d rel=p.subtract(eye);
             double distance=rel.length();
             if(rel.dotProduct(forward)<.1||distance<.65||distance>radius+1)continue;
             fade*=min(1,(radius+1-distance)*.35)*min(1,(distance-.65)*1.25);
-            double size=(.021+.019*s.drift)*unit;
+            double size=(.021+.019*s.drift)*unit*(mote?particleSize*.01:1);
+            if(mote && trajectory==6 && motion>0){
+                Vec3d tail=p.add(-.44,.535,-.089);
+                Vec3d edge=right.multiply(size*.44);
+                strip(tail.subtract(edge),tail.add(edge),p.add(edge),p.subtract(edge),color(rgb,0),color(rgb,fade*.9));
+            }
             if(s.effect==Effect.MIST){
                 halo(p,right.multiply(3.8*unit),up.multiply(.61*unit),mistColor,fade*.23);
             }else if(s.effect==Effect.FIREFLIES){

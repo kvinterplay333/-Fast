@@ -26,6 +26,10 @@ public final class Studio {
     private static final int[] colors={0xFF91E6D6,0xFFC6A1FF,0xFFFFB67D,0xFF90BCFF};
     public static int theme,slot;
     public static boolean dropEquipment;
+    public static final int HOTBAR=0, DEBUG=1, SETTINGS=2, LOADING=3, PACKS=4;
+    public static final String[] UI_NAMES={"Хотбар Fast","Панели F3","Настройки и списки","Загрузка мира","Ресурспаки"};
+    private static final String[] UI_KEYS={"hotbar","debug","settings","loading","packs"};
+    public static final boolean[] ui={true,true,true,true,true};
     private static int drag=-1;
     private static boolean down,dirty;
     private static float dx,dy,hp;
@@ -56,6 +60,7 @@ public final class Studio {
         }
         for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)p.setProperty(optionKey(i),""+enabled[i]);
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))p.setProperty("key."+ModConfig.BIND_NAMES[i],""+ModConfig.getBind(i));
+        for(int i=0;i<ui.length;i++)p.setProperty("ui."+UI_KEYS[i],Boolean.toString(ui[i]));
         WorldStyle.write(p);
         p.setProperty("fastUseEnabled",""+ModConfig.fastUseEnabled);
         p.setProperty("fastUseDelay",""+ModConfig.fastUseDelay);
@@ -104,6 +109,7 @@ public final class Studio {
         for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)enabled[i]=Boolean.parseBoolean(p.getProperty(optionKey(i),Boolean.toString(defaultOn(i))));
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))
             ModConfig.setBind(i,(int)value(p,"key."+ModConfig.BIND_NAMES[i],ModConfig.getBind(i),-1,GLFW.GLFW_KEY_LAST));
+        for(int i=0;i<ui.length;i++)ui[i]=Boolean.parseBoolean(p.getProperty("ui."+UI_KEYS[i],"true"));
         WorldStyle.read(p);
         ModConfig.fastUseEnabled=Boolean.parseBoolean(p.getProperty("fastUseEnabled",""+ModConfig.fastUseEnabled));
         ModConfig.fastUseDelay=(int)value(p,"fastUseDelay",ModConfig.fastUseDelay,0,100);

@@ -39,6 +39,7 @@ public class FastModScreen extends Screen {
     private static final int[] ORDER={0,12,1,3,7,8,10,2,4,5,6,9,11};
     private String profileStatus="";
     private int worldTab;
+    private boolean interfacePage,blurChanged;
     void jump(int target,int visual){
         choose(target);
         if(target==12)worldTab=visual;else visualPage=visual;
@@ -60,6 +61,7 @@ public class FastModScreen extends Screen {
             wasMouseDown=true;
             return;
         }
+        if(client.options.getMenuBackgroundBlurrinessValue()>0)context.applyBlur();
         this.renderBackground(context, mouseX, mouseY, delta);
 
         long window = this.client.getWindow().getHandle();
@@ -265,6 +267,17 @@ public class FastModScreen extends Screen {
                     ModConfig.save();
                 }
                 } else if(page==1){
+                    if(drawButton(context,secX+12,sy,panelW-24,18,interfacePage?"‹  Назад":"Интерфейс и размытие  ›",mouseX,mouseY,justClicked))interfacePage=!interfacePage;
+                    sy+=21;
+                    if(interfacePage){
+                        for(int i=0;i<Studio.ui.length;i++){
+                            if(drawToggle(context,secX+12,sy,panelW-24,19,Studio.UI_NAMES[i],Studio.ui[i],mouseX,mouseY,justClicked))Studio.ui[i]=!Studio.ui[i];
+                            sy+=23;
+                        }
+                        var blur=client.options.getMenuBackgroundBlurriness();
+                        int v=drawSlider(context,secX+12,sy,panelW-24,20,"Размытие меню","",0,10,blur.getValue(),mouseX,mouseY,isMouseDown);
+                        if(v!=blur.getValue()){blur.setValue(v);blurChanged=true;}
+                    }else{
                     for(int i=0;i<Studio.FEATURES.length;i++){
                         if(!Studio.persistent(i+19)||WorldStyle.Effect.find(Studio.FEATURES[i])!=null)continue;
                         if(drawToggle(context,secX+12,sy,panelW-24,19,Studio.FEATURES[i],Studio.enabled[i],mouseX,mouseY,justClicked))
@@ -276,6 +289,7 @@ public class FastModScreen extends Screen {
                     sy+=22;
                     if(drawButton(context,secX+12,sy,panelW-24,20,"Тема  "+(Studio.theme+1)+" / 4",mouseX,mouseY,justClicked))
                         Studio.theme=(Studio.theme+1)%4;
+                    }
                 } else if(page==5){
                     for(String line:new String[]{"Открой чат и зажми левый Alt","ЛКМ на метке — перемещение","Удерживай ЛКМ и = или - для размера","Руки настраиваются отдельно","Включи Custom Hands в Studio","GUI — положение окна настроек"}){
                         context.drawCenteredTextWithShadow(textRenderer,Text.literal(line),secX+panelW/2,sy+6,0xFFCFDFEB);
@@ -419,7 +433,7 @@ public class FastModScreen extends Screen {
         wasMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
     }
 
-    private static final String[] WORLD_TABS={"Небо","Мир","След","Вид"};
+    private static final String[] WORLD_TABS={"Небо","Мир","След","Вид","Частицы"};
     private void worldPanel(DrawContext c,int left,int top,int mx,int my,boolean click,boolean down,long now){
         int x=left+12,y=top+9,w=226;
         var scene=WorldStyle.scene;
@@ -440,15 +454,25 @@ public class FastModScreen extends Screen {
         }
         y+=62;
         for(int i=0;i<WORLD_TABS.length;i++){
-            int tx=x+57*i;
-            boolean over=hit(tx,y,55,18,mx,my);
+            int tx=x+45*i;
+            boolean over=hit(tx,y,44,18,mx,my);
             if(over&&click){worldTab=i;waitingForBind=-1;}
-            rounded(c,tx,y,55,18,4,worldTab==i?0xFF304454:over?0xFF29394B:0xFF1B2330);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal(WORLD_TABS[i]),tx+27,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
+            rounded(c,tx,y,44,18,4,worldTab==i?0xFF304454:over?0xFF29394B:0xFF1B2330);
+            c.drawCenteredTextWithShadow(textRenderer,Text.literal(WORLD_TABS[i]),tx+22,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
         }
         y+=22;
         group=40+worldTab;
-        if(worldTab==3){
+        if(worldTab==4){
+            if(drawToggle(c,x,y,w,18,"Particles",WorldStyle.on(WorldStyle.Effect.MOTES),mx,my,click))WorldStyle.toggle(WorldStyle.Effect.MOTES);
+            if(drawButton(c,x,y+21,w,18,"Форма  ·  "+WorldStyle.FLAKES[WorldStyle.flake],mx,my,click))
+                WorldStyle.flake=(WorldStyle.flake+1)%WorldStyle.FLAKES.length;
+            if(drawButton(c,x,y+42,w,18,"Путь  ·  "+WorldStyle.PATHS[WorldStyle.trajectory],mx,my,click))
+                WorldStyle.trajectory=(WorldStyle.trajectory+1)%WorldStyle.PATHS.length;
+            WorldStyle.amount=drawSlider(c,x,y+63,w,18,"Количество","",0,200,WorldStyle.amount,mx,my,down);
+            WorldStyle.lifetime=drawSlider(c,x,y+84,w,18,"Время жизни"," с",1,20,WorldStyle.lifetime,mx,my,down);
+            WorldStyle.motion=drawSlider(c,x,y+105,w,18,"Скорость","%",0,300,WorldStyle.motion,mx,my,down);
+            WorldStyle.particleSize=drawSlider(c,x,y+126,w,18,"Размер","%",25,300,WorldStyle.particleSize,mx,my,down);
+        }else if(worldTab==3){
             if(drawButton(c,x,y,w,18,"Качество  ·  "+WorldStyle.QUALITY[WorldStyle.quality],mx,my,click))
                 WorldStyle.quality=(WorldStyle.quality+1)%WorldStyle.QUALITY.length;
             WorldStyle.intensity=drawSlider(c,x,y+21,w,18,"Яркость","%",0,100,WorldStyle.intensity,mx,my,down);
@@ -459,7 +483,7 @@ public class FastModScreen extends Screen {
             if(drawButton(c,x,y+126,w,19,"Сбросить эффекты мира",mx,my,click))WorldStyle.defaults();
         }else{
             for(var e:WorldStyle.ALL){
-                if(e.tab!=worldTab)continue;
+                if(e.tab!=worldTab || e==WorldStyle.Effect.MOTES)continue;
                 if(drawToggle(c,x,y,w,18,e.key,WorldStyle.on(e),mx,my,click))WorldStyle.toggle(e);
                 y+=21;
             }
@@ -469,11 +493,7 @@ public class FastModScreen extends Screen {
                     ModConfig.jumpCirclesEnabled=true;
                 }
             }else if(worldTab==1){
-                if(drawButton(c,x,y,w,20,"Частицы  ·  "+WorldStyle.FLAKES[WorldStyle.flake],mx,my,click)){
-                    WorldStyle.flake=(WorldStyle.flake+1)%WorldStyle.FLAKES.length;
-                    WorldStyle.flags.add(WorldStyle.Effect.MOTES);
-                    WorldStyle.flags.add(WorldStyle.Effect.WORLD);
-                }
+                if(drawButton(c,x,y,w,20,"Настроить частицы  →",mx,my,click))worldTab=4;
             }else{
                 if(drawButton(c,x,y,w,18,"Шлейф  ·  "+WorldStyle.TRAILS[WorldStyle.trail],mx,my,click)){
                     WorldStyle.trail=(WorldStyle.trail+1)%WorldStyle.TRAILS.length;
@@ -502,6 +522,7 @@ public class FastModScreen extends Screen {
 
     @Override
     public void removed() {
+        if(blurChanged){client.options.write();blurChanged=false;}
         ModConfig.save();
         Studio.save();
         super.removed();

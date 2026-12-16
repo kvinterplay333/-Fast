@@ -65,6 +65,8 @@ public final class WorldStyle {
     public static final String[] QUALITY={"Low","Medium","High","Ultra"};
     public static final String[] TRAILS={"Лента","Плазма","Кристаллы"};
     public static final String[] JUMPS={"Классика","Разряд","Орбита"};
+    public static final String[] PATHS={"По стилю","Снегопад","Вверх","Спираль","Волна","Орбита","Метеорный дождь"};
+    public static int trajectory,amount,lifetime,motion,particleSize;
     public static final String[] FLAKES={"По стилю","Искры","Лепестки","Снег","Угли","Листья"};
     public static final EnumSet<Effect> flags=EnumSet.noneOf(Effect.class);
     public static Scene scene;
@@ -86,6 +88,7 @@ public final class WorldStyle {
             Effect.LAND,Effect.OUTLINE,Effect.TRAIL,Effect.MIST));
         quality=1;density=75;speed=100;intensity=72;radius=14;scale=100;length=16;
         trail=0;jump=1;
+        trajectory=0;amount=36;lifetime=6;motion=100;particleSize=100;
         select(Scene.FAST);
     }
     public static void select(Scene s){
@@ -131,10 +134,10 @@ public final class WorldStyle {
     public static void write(Properties p){
         p.setProperty("world.scene",scene.name());
         for(Effect e:ALL)p.setProperty("world."+e.name(),Boolean.toString(flags.contains(e)));
-        int[] values={quality,density,speed,intensity,radius,scale,length,trail,jump,flake};
+        int[] values={quality,density,speed,intensity,radius,scale,length,trail,jump,flake,trajectory,amount,lifetime,motion,particleSize};
         for(int i=0;i<values.length;i++)p.setProperty("world."+KEYS[i],Integer.toString(values[i]));
     }
-    private static final String[] KEYS={"quality","density","speed","intensity","radius","scale","length","trail","jump","flake"};
+    private static final String[] KEYS={"quality","density","speed","intensity","radius","scale","length","trail","jump","flake","trajectory","amount","lifetime","motion","particleSize"};
     private static int number(Properties p,String name,int base,int min,int max){
         try{return Math.clamp(Integer.parseInt(p.getProperty("world."+name,"")),min,max);}
         catch(NumberFormatException ex){return base;}
@@ -163,6 +166,11 @@ public final class WorldStyle {
         length=number(p,"length",length,5,32);
         trail=number(p,"trail",trail,0,TRAILS.length-1);
         jump=number(p,"jump",jump,0,JUMPS.length-1);
+        trajectory=number(p,"trajectory",0,0,PATHS.length-1);
+        amount=number(p,"amount",budget()*density/100,0,200);
+        lifetime=number(p,"lifetime",6,1,20);
+        motion=number(p,"motion",100,0,300);
+        particleSize=number(p,"particleSize",100,25,300);
         flake=number(p,"flake",flake,0,FLAKES.length-1);
     }
 }
