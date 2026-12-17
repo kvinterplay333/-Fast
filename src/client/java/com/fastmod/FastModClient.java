@@ -181,6 +181,7 @@ public class FastModClient implements ClientModInitializer {
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
+                if(com.fastmod.module.TrollingStaff.running()) return ActionResult.PASS;
                 com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
                 rememberTarget(living);
                 com.fastmod.module.PracticeAim.recordHit(living);
