@@ -47,7 +47,7 @@ public class ModConfig {
     public static void saveShortcuts() {
         var data = new java.util.Properties();
         for (int i=0;i<BIND_NAMES.length;i++)
-            if (!com.fastmod.gui.Studio.persistent(i))
+            if (!com.fastmod.gui.Studio.persistent(i) && !BIND_NAMES[i].equals("TrollingStaff"))
                 data.setProperty("key."+BIND_NAMES[i], Integer.toString(getBind(i)));
         macros.forEach((key,command)->data.setProperty("macro."+key,command));
         try {
@@ -68,7 +68,7 @@ public class ModConfig {
         } catch (java.io.IOException | IllegalArgumentException e) { LOGGER.warn("Cannot read shortcuts",e); return; }
         macros.clear();
         for (int i=0;i<BIND_NAMES.length;i++) {
-            if (com.fastmod.gui.Studio.persistent(i)) continue;
+            if (com.fastmod.gui.Studio.persistent(i) || BIND_NAMES[i].equals("TrollingStaff")) continue;
             try {
                 int key=Integer.parseInt(data.getProperty("key."+BIND_NAMES[i],"-1"));
                 if (key==-1 || key>=32 && key<=GLFW.GLFW_KEY_LAST) setBind(i,key);
