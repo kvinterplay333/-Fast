@@ -30,7 +30,7 @@ public final class NeonWorldRenderer {
         var mc=MinecraftClient.getInstance();
         if(mc.player==null || mc.world==null || ctx.matrices()==null || ctx.consumers()==null) return;
         WorldScene.render(ctx,mc,mc.gameRenderer.getCamera());
-        if(!(ModConfig.chinaHatEnabled||ModConfig.targetEspEnabled||ModConfig.visualsEnabled||ModConfig.jumpCirclesEnabled||ModConfig.attackEffectsEnabled||ModConfig.espEnabled||ModConfig.blockEspEnabled)) return;
+        if(!(ModConfig.chinaHatEnabled||ModConfig.targetEspEnabled||ModConfig.visualsEnabled||ModConfig.jumpCirclesEnabled||ModConfig.attackEffectsEnabled||ModConfig.espEnabled||ModConfig.blockEspEnabled||com.fastmod.module.TrollingStaff.running())) return;
         var cam=mc.gameRenderer.getCamera();
         var r=new NeonWorldRenderer(ctx,cam.getCameraPos());
         float tick=cam.getLastTickProgress();
@@ -57,6 +57,16 @@ public final class NeonWorldRenderer {
                 if(l instanceof PlayerEntity ? !ModConfig.espPlayers : !ModConfig.espMobs)continue;
                 Vec3d d=l.getLerpedPos(tick).subtract(l.getX(),l.getY(),l.getZ());
                 r.box(l.getBoundingBox().offset(d).expand(.035),.85f);n++;
+            }
+        }
+        if(com.fastmod.module.TrollingStaff.running()){
+            int n=0;
+            for(var e:mc.world.getEntities()){
+                if(n>=160)break;
+                if(!(e instanceof LivingEntity l)||l==mc.player||!l.isAlive()||l.squaredDistanceTo(mc.player)>64*64)continue;
+                Vec3d d=l.getLerpedPos(tick).subtract(l.getX(),l.getY(),l.getZ());
+                r.box(com.fastmod.module.TrollingStaff.doubled(l.getBoundingBox()).offset(d),.9f);
+                n++;
             }
         }
         if(ModConfig.blockEspEnabled) for(var p:BlockEspCache.positions()){
