@@ -42,6 +42,47 @@ public class ModConfig {
     }
 
     // --- Основное меню ---
+    private static final java.nio.file.Path SHORTCUTS = CONFIG.resolveSibling("fast-shortcuts.properties");
+
+    public static void saveShortcuts() {
+        var data = new java.util.Properties();
+        for (int i=0;i<BIND_NAMES.length;i++)
+            if (!com.fastmod.gui.Studio.persistent(i))
+                data.setProperty("key."+BIND_NAMES[i], Integer.toString(getBind(i)));
+        macros.forEach((key,command)->data.setProperty("macro."+key,command));
+        try {
+            java.nio.file.Files.createDirectories(SHORTCUTS.getParent());
+            var temp = SHORTCUTS.resolveSibling("fast-shortcuts.properties.tmp");
+            try (var writer=java.nio.file.Files.newBufferedWriter(temp)) {
+                data.store(writer,"FAST local shortcuts");
+            }
+            java.nio.file.Files.move(temp,SHORTCUTS,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) { LOGGER.warn("Cannot save shortcuts",e); }
+    }
+
+    public static void loadShortcuts() {
+        if (!java.nio.file.Files.isRegularFile(SHORTCUTS)) return;
+        var data = new java.util.Properties();
+        try (var reader=java.nio.file.Files.newBufferedReader(SHORTCUTS)) {
+            data.load(reader);
+        } catch (java.io.IOException | IllegalArgumentException e) { LOGGER.warn("Cannot read shortcuts",e); return; }
+        macros.clear();
+        for (int i=0;i<BIND_NAMES.length;i++) {
+            if (com.fastmod.gui.Studio.persistent(i)) continue;
+            try {
+                int key=Integer.parseInt(data.getProperty("key."+BIND_NAMES[i],"-1"));
+                if (key==-1 || key>=32 && key<=GLFW.GLFW_KEY_LAST) setBind(i,key);
+            } catch (NumberFormatException ignored) {}
+        }
+        for (String name:data.stringPropertyNames()) if(name.startsWith("macro.")) {
+            try {
+                int key=Integer.parseInt(name.substring(6));
+                String command=data.getProperty(name);
+                if(key>=32 && key<=GLFW.GLFW_KEY_LAST && !command.isBlank()) macros.put(key,command);
+            } catch (NumberFormatException ignored) {}
+        }
+    }
+
     public static java.util.Map<Integer, String> macros = new java.util.HashMap<>();
     public static boolean discordRpcEnabled = false;
     public static int saturation = 1;

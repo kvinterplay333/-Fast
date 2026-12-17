@@ -26,7 +26,7 @@ public final class PracticeAim {
         return false;
     }
     private static boolean enabled() {
-        return ModConfig.killAuraEnabled ? !ModConfig.silentEnabled : ModConfig.aimAssistEnabled;
+        return ModConfig.aimAssistEnabled;
     }
 
     private static boolean active(MinecraftClient client) {
@@ -49,12 +49,6 @@ public final class PracticeAim {
         if (!enabled()) { reset(); return; }
         if (!active(client)) {
             select(null);
-            return;
-        }
-        // One target for camera and attack. Keep standalone AimAssist filters independent.
-        if (ModConfig.killAuraEnabled) {
-            lastHit = null;
-            select(ModConfig.currentTarget);
             return;
         }
         var p = client.player;
@@ -81,7 +75,7 @@ public final class PracticeAim {
             float dp = (float) -Math.toDegrees(Math.atan2(diff.y, Math.hypot(diff.x, diff.z))) - p.getPitch();
             if (ModConfig.aimMode != ModConfig.AimMode.Instant360 && Math.abs(dy) > ModConfig.aimFov / 2.0) continue;
             if (!p.canSee(mob)) continue;
-            if (mob == lastHit) {
+            if (mob == ModConfig.currentTarget || (mob == lastHit && ModConfig.currentTarget == null)) {
                 chosen = mob;
                 break;
             }

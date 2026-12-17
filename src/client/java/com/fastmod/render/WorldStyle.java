@@ -65,7 +65,7 @@ public final class WorldStyle {
     public static final String[] QUALITY={"Low","Medium","High","Ultra"};
     public static final String[] TRAILS={"Лента","Плазма","Кристаллы"};
     public static final String[] JUMPS={"Классика","Разряд","Орбита"};
-    public static final String[] PATHS={"По стилю","Снегопад","Вверх","Спираль","Волна","Орбита","Метеорный дождь"};
+    public static final String[] PATHS={"По стилю","Снегопад","Вверх","Спираль","Волна","Орбита","Метеорный дождь","Восьмёрка","Пульсар"};
     public static boolean allDimensions;
     public static int trajectory,amount,lifetime,motion,particleSize;
     public static final String[] FLAKES={"По стилю","Искры","Лепестки","Снег","Угли","Листья"};
@@ -90,7 +90,7 @@ public final class WorldStyle {
         quality=1;density=75;speed=100;intensity=72;radius=14;scale=100;length=16;
         trail=0;jump=1;
         allDimensions=true;
-        trajectory=0;amount=36;lifetime=6;motion=100;particleSize=100;
+        trajectory=0;amount=160;lifetime=6;motion=100;particleSize=100;
         select(Scene.FAST);
     }
     public static void select(Scene s){
@@ -171,7 +171,7 @@ public final class WorldStyle {
         jump=number(p,"jump",jump,0,JUMPS.length-1);
         allDimensions=Boolean.parseBoolean(p.getProperty("world.allDimensions","true"));
         trajectory=number(p,"trajectory",0,0,PATHS.length-1);
-        amount=number(p,"amount",budget()*density/100,0,200);
+        amount=number(p,"amount",budget()*density/100,0,600);
         lifetime=number(p,"lifetime",6,1,20);
         motion=number(p,"motion",100,0,300);
         particleSize=number(p,"particleSize",100,25,300);

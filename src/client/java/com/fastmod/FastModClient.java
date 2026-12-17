@@ -87,6 +87,8 @@ public class FastModClient implements ClientModInitializer {
             else { feedback("Macro must start with /"); return true; }
             macroPressed.add(key);
         }
+        ModConfig.saveShortcuts();
+        Studio.save();
         ModConfig.save();
         feedback("Set: " + value + " " + args.substring(split + 1));
         return true;
@@ -120,6 +122,7 @@ public class FastModClient implements ClientModInitializer {
         ModConfig.resetWorldSettings();
         Studio.sessionReset();
         Studio.read(0);
+        ModConfig.loadShortcuts();
         macroPressed.clear();
         java.util.Arrays.fill(bindPressed, false);
         extraDelayTicks=0;
@@ -130,6 +133,7 @@ public class FastModClient implements ClientModInitializer {
     public void onInitializeClient() {
         ModConfig.load();
         Studio.read(0);
+        ModConfig.loadShortcuts();
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(com.fastmod.gui.FastBrowser::install);
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.util.Identifier.of("fastmod","studio"),Studio::hud);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(com.fastmod.render.NeonWorldRenderer::render);
@@ -308,8 +312,10 @@ public class FastModClient implements ClientModInitializer {
                 && !client.player.isTouchingWater();
 
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
-        if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit
-                && !(client.isInSingleplayer() && !(target instanceof PlayerEntity))) return;
+        var eye = client.player.getEyePos();
+        double range = Math.min(ModConfig.killAuraRange, client.player.getEntityInteractionRange());
+        var box = target.getBoundingBox();
+        if (!box.contains(eye) && box.raycast(eye, eye.add(client.player.getRotationVec(1f).multiply(range))).isEmpty()) return;
 
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);

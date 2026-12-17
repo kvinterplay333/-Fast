@@ -91,6 +91,7 @@ public class FastModScreen extends Screen {
                     } else {
                         setBind(waitingForBind, key);
                     }
+                    ModConfig.saveShortcuts();
                     if(Studio.persistent(waitingForBind)){ModConfig.save(); Studio.save();}
                     waitingForBind = -1;
                     break;
@@ -469,7 +470,7 @@ public class FastModScreen extends Screen {
                 WorldStyle.flake=(WorldStyle.flake+1)%WorldStyle.FLAKES.length;
             if(drawButton(c,x,y+42,w,18,"Путь  ·  "+WorldStyle.PATHS[WorldStyle.trajectory],mx,my,click))
                 WorldStyle.trajectory=(WorldStyle.trajectory+1)%WorldStyle.PATHS.length;
-            WorldStyle.amount=drawSlider(c,x,y+63,w,18,"Количество","",0,200,WorldStyle.amount,mx,my,down);
+            WorldStyle.amount=drawSlider(c,x,y+63,w,18,"Количество","",0,600,WorldStyle.amount,mx,my,down);
             WorldStyle.lifetime=drawSlider(c,x,y+84,w,18,"Время жизни"," с",1,20,WorldStyle.lifetime,mx,my,down);
             WorldStyle.motion=drawSlider(c,x,y+105,w,18,"Скорость","%",0,300,WorldStyle.motion,mx,my,down);
             WorldStyle.particleSize=drawSlider(c,x,y+126,w,18,"Размер","%",25,300,WorldStyle.particleSize,mx,my,down);
@@ -482,7 +483,7 @@ public class FastModScreen extends Screen {
             WorldStyle.density=drawSlider(c,x,y+42,w,18,"Плотность","%",0,100,WorldStyle.density,mx,my,down);
             WorldStyle.speed=drawSlider(c,x,y+63,w,18,"Ветер и небо","%",20,200,WorldStyle.speed,mx,my,down);
             WorldStyle.scale=drawSlider(c,x,y+84,w,18,"Масштаб","%",40,180,WorldStyle.scale,mx,my,down);
-            WorldStyle.radius=drawSlider(c,x,y+105,w,18,"Радиус"," м",6,28,WorldStyle.radius,mx,my,down);
+            WorldStyle.radius=drawSlider(c,x,y+105,w,18,"Ближняя зона"," м",6,28,WorldStyle.radius,mx,my,down);
             if(drawButton(c,x,y+126,w,19,"Сбросить эффекты мира",mx,my,click))WorldStyle.defaults();
         }else{
             for(var e:WorldStyle.ALL){
@@ -533,6 +534,8 @@ public class FastModScreen extends Screen {
                 case 3 -> {px+=9*Math.cos(phase*1.6);py+=3*Math.sin(phase*1.6)-t*3;}
                 case 4 -> {px+=14*Math.sin(phase);py+=5*Math.sin(phase*3);}
                 case 5 -> {px+=12*Math.sin(phase*1.6);py+=6*Math.cos(phase*1.6);}
+                case 7 -> {px+=12*Math.sin(phase);py+=6*Math.sin(2*phase);}
+                case 8 -> {px+=9*Math.cos(phase);py+=9*Math.sin(phase);}
                 case 6 -> {px+=t*14;py+=t*17;}
                 default -> {px+=4*Math.sin(phase)+t*2;py+=2*Math.cos(phase);}
             }

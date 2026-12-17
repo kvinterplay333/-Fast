@@ -151,15 +151,23 @@ final class WorldScene {
                     case 3 -> s.origin.add(1.2*cos(a),travel*.018,1.2*sin(a));
                     case 4 -> s.origin.add(2*sin(phase),.72*sin(phase*3),.65*cos(phase));
                     case 5 -> s.origin.add(1.9*sin(a),.24*cos(a*2),1.9*cos(a));
+                    case 7 -> s.origin.add(2*sin(phase),sin(2*phase),.4*cos(phase));
+                    case 8 -> s.origin.add(.8*cos(phase),.8*sin(phase),.3*cos(a));
                     case 6 -> s.origin.add(travel*.074,-travel*.09,travel*.015);
                     default -> p.add(travel*.012,falling?-travel*.038:type==Flake.EMBER?travel*.026:0,0);
                 };
             }
             Vec3d rel=p.subtract(eye);
             double distance=rel.length();
-            if(rel.dotProduct(forward)<.1||distance<.65||distance>radius+1)continue;
-            fade*=min(1,(radius+1-distance)*.35)*min(1,(distance-.65)*1.25);
+            double reach=mote?WorldMotion.farRange:radius;
+            if(rel.dotProduct(forward)<.1||distance<.65||distance>reach+1)continue;
+            fade*=min(1,(reach+1-distance)*.35)*min(1,(distance-.65)*1.25);
             double size=(.021+.019*s.drift)*unit*(mote?particleSize*.01:1);
+            if(mote)size*=1+distance*.09;
+            if(mote && trajectory==8){
+                double pulse=size*(3+1.6*sin(phase*3));
+                halo(p,right.multiply(pulse),up.multiply(pulse),rgb,fade*.56);
+            }
             if(mote && trajectory==6 && motion>0){
                 Vec3d tail=p.add(-.44,.535,-.089);
                 Vec3d edge=right.multiply(size*.44);

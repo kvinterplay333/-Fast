@@ -92,10 +92,12 @@ public final class NeonWorldRenderer {
             double a=TAU*i/64,b=TAU*(i+1)/64;
             Vec3d x=point(p,radius,a,0),y=point(p,radius,b,0),top=p.add(0,.32*size,0);
             Vec3d m=point(p,radius*.5,a,.16*size),n=point(p,radius*.5,b,.16*size);
-            v(out,x,color(.32f,false));v(out,y,color(.32f,false));v(out,n,color(.12f,true));v(out,m,color(.12f,true));
-            v(out,m,color(.12f,true));v(out,n,color(.12f,true));v(out,top,color(.05f,true));v(out,top,color(.05f,true));
+            v(out,x,color(.86f,false));v(out,y,color(.86f,false));v(out,n,color(.67f,true));v(out,m,color(.67f,true));
+            v(out,m,color(.67f,true));v(out,n,color(.67f,true));v(out,top,color(.48f,true));v(out,top,color(.48f,true));
         }
-        arc(p,radius,0,TAU,1f);arc(p.add(0,.02,0),radius*.96,0,TAU,.35f);
+        arc(p,radius,0,TAU,1f);arc(p.add(0,.02,0),radius*.96,0,TAU,.83f);
+        for(int i=0;i<12;i++)
+            stroke(point(p,radius,TAU*i/12,.003),p.add(0,.325*size,0),.74f,1.5f,true);
     }
     private void spiral(Vec3d p,double width,double height){
         double radius=Math.max(.35,width*.8)*size;

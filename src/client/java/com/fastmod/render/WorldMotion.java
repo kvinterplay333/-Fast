@@ -14,6 +14,7 @@ import java.util.Random;
 
 /** Bounded, tick-driven simulation. Positions stay in world space when the camera moves. */
 final class WorldMotion {
+    static int farRange=32;
     private WorldMotion(){}
     record Sample(Vec3d pos,double yaw,long at,boolean glide){}
     record Echo(Effect effect,Vec3d pos,double yaw,int side,long at,int life){}
@@ -74,6 +75,7 @@ final class WorldMotion {
             return;
         }
         if(mc.isPaused())return;
+        farRange=Math.max(32,mc.options.getClampedViewDistance()*16);
         Vec3d pos=p.getEntityPos();
         boolean land=p.isOnGround(),water=p.isTouchingWater(),glide=p.isGliding();
         if(!ready(mc)||previous.squaredDistanceTo(pos)>100){
@@ -129,16 +131,18 @@ final class WorldMotion {
             int k=s.effect==Effect.MOTES?0:s.effect==Effect.FIREFLIES?1:2;
             s.age+=k==0?1:speed*.01;
             if(count[k]>=limits[k] || s.age>=(k==0?lifetime*20:s.life) ||
-                    s.origin.squaredDistanceTo(playerPos)>limit)air.remove(i);
+                    s.origin.squaredDistanceTo(playerPos)>(k==0?farRange*farRange:limit) || (k==0&&!loaded(w,BlockPos.ofFloored(s.origin))))air.remove(i);
             else count[k]++;
         }
         // Separate budgets keep short-lived flakes from starving the ground effects.
         for(int mode=0;mode<3;mode++){
             Effect type=mode==0?Effect.MOTES:mode==1?Effect.FIREFLIES:Effect.MIST;
-            int attempts=mode==0?4+amount/(10*lifetime):2+quality;
+            int attempts=mode==0?Math.min(64,8+amount/(8*lifetime)):2+quality;
             for(int i=0;i<attempts && count[mode]<limits[mode];i++){
-                double angle=rng.nextDouble()*Math.PI*2,dist=2+(radius-2)*Math.sqrt(rng.nextDouble());
-                Vec3d point=playerPos.add(Math.cos(angle)*dist,mode==0?.35+rng.nextDouble()*(allDimensions && exposure<.25?2:6):2.5,Math.sin(angle)*dist);
+                boolean distant=mode==0 && rng.nextInt(4)!=0;
+                double angle=rng.nextDouble()*Math.PI*2;
+                double dist=distant?radius+(farRange-radius)*rng.nextDouble():2+(radius-2)*Math.sqrt(rng.nextDouble());
+                Vec3d point=playerPos.add(Math.cos(angle)*dist,distant?2+dist*(rng.nextDouble()*.45-.12):mode==0?.35+rng.nextDouble()*(allDimensions && exposure<.25?2:6):2.5,Math.sin(angle)*dist);
                 BlockPos b=BlockPos.ofFloored(point);
                 if(!loaded(w,b))continue;
                 if(mode!=0){

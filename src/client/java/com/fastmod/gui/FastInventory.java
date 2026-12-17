@@ -25,7 +25,23 @@ public final class FastInventory {
         last=now;
         time+=dt*speed;
         int accent=Studio.accent();
-        if(!creative){
+        if(creative){
+            // Only back the occupied grid rows. Keep tabs, avatar, search and scrollbar visible.
+            int first=h, lastRow=0;
+            for(Slot slot:slots){
+                if(!slot.isEnabled() || slot.x!=8 || slot.y<17 || slot.y+17>h) continue;
+                first=min(first,slot.y);
+                lastRow=max(lastRow,slot.y);
+            }
+            if(first<=lastRow){
+                roundBox(c,x+4,y+first-3,168,lastRow-first+23,4,0xFF101725);
+                if(lastRow-first>=54){
+                    c.fill(x+8,y+lastRow-4,x+168,y+lastRow-3,0xFF35465E);
+                    int active=x+8+18*player.getSelectedSlot();
+                    c.fill(active,y+lastRow-4,active+16,y+lastRow-3,accent);
+                }
+            }
+        }else{
             frame(c,x,y,w,h,accent);
             horizon(c,x+26,y+8,49,70,time,accent);
             // The recipe book button occupies the area between the offhand and the meter.
