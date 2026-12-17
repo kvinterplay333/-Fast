@@ -151,7 +151,7 @@ public class ModConfig {
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    public static final String[] BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI"});
+    public static final String[] BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff"});
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
