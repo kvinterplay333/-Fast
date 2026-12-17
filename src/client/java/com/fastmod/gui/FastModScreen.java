@@ -364,6 +364,11 @@ public class FastModScreen extends Screen {
                         nextCheck=0;
                     }
                     sy+=24;
+                    if(drawButton(context,secX+12,sy,panelW-24,19,"Clear · 2nd menu",mouseX,mouseY,justClicked)){
+                        com.fastmod.FastModClient.clearSecondary(client);
+                        waitingForBind=-1;staffPage=0;antiCheat=null;nextCheck=0;
+                    }
+                    sy+=23;
                     if(showAntiCheat){
                         if(antiCheat==null || nextCheck==0 || now>=nextCheck){
                             antiCheat=com.fastmod.module.AntiCheatInfo.read(client);
@@ -381,12 +386,16 @@ public class FastModScreen extends Screen {
                     sy+=24;
                     if(drawToggle(context,secX+12,sy,panelW-24,20,"Staff HUD",Studio.enabled[9],mouseX,mouseY,justClicked))Studio.enabled[9]=!Studio.enabled[9];
                     sy+=24;
+                    if(drawToggle(context,secX+12,sy,panelW-24,20,"TrollingStaff",com.fastmod.module.TrollingStaff.enabled(),mouseX,mouseY,justClicked)) com.fastmod.module.TrollingStaff.toggle(client);
+                    sy+=23;
+                    context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.TrollingStaff.status()),secX+panelW/2,sy,0xFFCFC5DF);
+                    sy+=13;
                     context.drawCenteredTextWithShadow(textRenderer,Text.literal("Рядом ≤32 м · V: ваниш · ? неизвестно"),secX+panelW/2,sy,0xFFCFC5DF);
                     sy+=16;
                     var rows=com.fastmod.module.StaffList.rows();
-                    int pages=Math.max(1,(rows.size()+6)/7);
+                    int pages=Math.max(1,(rows.size()+3)/4);
                     staffPage=Math.clamp(staffPage,0,pages-1);
-                    for(int n=staffPage*7;n<Math.min(rows.size(),staffPage*7+7);n++){
+                    for(int n=staffPage*4;n<Math.min(rows.size(),staffPage*4+4);n++){
                         var row=rows.get(n);
                         rounded(context,secX+12,sy,panelW-24,17,4,0xFF292532);
                         String name=textRenderer.trimToWidth(row.role()+" "+row.name(),Math.max(20,panelW-36-textRenderer.getWidth(row.status())));
