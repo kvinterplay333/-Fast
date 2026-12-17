@@ -33,6 +33,7 @@ import java.util.Random;
 
 public class FastModClient implements ClientModInitializer {
     private static KeyBinding openGuiKey;
+    private static FastModClient instance;
     private final Random random = new Random();
 
     private final java.util.Set<Integer> macroPressed = new java.util.HashSet<>();
@@ -111,6 +112,7 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.module.TrollingStaff.reset(MinecraftClient.getInstance());
         InventoryActions.reset();
         com.fastmod.module.StaffList.reset();
         com.fastmod.render.BlockEspCache.reset();
@@ -131,6 +133,7 @@ public class FastModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        instance=this;
         ModConfig.load();
         Studio.read(0);
         ModConfig.loadShortcuts();
@@ -162,6 +165,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.fastmod.module.TrollingStaff.reset(client);
             com.fastmod.module.Ldac.release();
             ModConfig.save();
             Studio.save();
@@ -198,6 +202,7 @@ public class FastModClient implements ClientModInitializer {
             Studio.tick(client);
             com.fastmod.module.Ldac.tick(client);
             if (client.currentScreen != null) {
+                com.fastmod.module.TrollingStaff.tick(client);
                 for(int i=0;i<bindPressed.length;i++) {
                     int key=ModConfig.getBind(i);
                     bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
@@ -213,7 +218,8 @@ public class FastModClient implements ClientModInitializer {
                     && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
                 if (pressed && !bindPressed[i] && !InventoryActions.ownsKey(key)) {
                     WorldStyle.Effect effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[i]);
-                    if(effect!=null)WorldStyle.toggle(effect);
+                    if(ModConfig.BIND_NAMES[i].equals("TrollingStaff")) com.fastmod.module.TrollingStaff.toggle(client);
+                    else if(effect!=null)WorldStyle.toggle(effect);
                     else switch (i) {
                         case 0 -> ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
                         case 1 -> ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
@@ -268,6 +274,14 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
+            if(com.fastmod.module.TrollingStaff.enabled()) {
+                AutoParkour.release(client);
+                com.fastmod.module.PracticeAim.reset();
+                ModConfig.currentTarget=null;
+                resetDelay();
+                com.fastmod.module.TrollingStaff.tick(client);
+                return;
+            }
             AutoParkour.tick(client);
             ElytraFly.tick(client);
             if (ModConfig.killAuraEnabled) {
@@ -279,6 +293,35 @@ public class FastModClient implements ClientModInitializer {
             com.fastmod.module.PracticeAim.tick(client);
 
         });
+    }
+
+    public static void clearSecondary(MinecraftClient client) {
+        com.fastmod.module.TrollingStaff.reset(client);
+        ModConfig.killAuraEnabled=ModConfig.autoParkourEnabled=ModConfig.elytraFlyEnabled=ModConfig.aimAssistEnabled=false;
+        ModConfig.silentEnabled=ModConfig.visualsEnabled=ModConfig.targetEspEnabled=false;
+        ModConfig.discordRpcEnabled=ModConfig.espEnabled=ModConfig.blockEspEnabled=ModConfig.fullBrightEnabled=ModConfig.staffListEnabled=false;
+        ModConfig.espBlocks.clear(); ModConfig.espPlayers=ModConfig.espMobs=true; ModConfig.blockEspRadius=16;
+        ModConfig.killAuraFov=180; ModConfig.killAuraRange=3.8; ModConfig.noiseLevel=1;
+        ModConfig.pvpMode=ModConfig.PvpMode.UNIVERSAL; ModConfig.targetFilter=ModConfig.TargetFilter.ALL;
+        ModConfig.targetHoldSeconds=ModConfig.aimHoldSeconds=5;
+        ModConfig.parkourSmart=ModConfig.parkourSprint=ModConfig.parkourFallProtection=ModConfig.parkourWait=ModConfig.parkourExcludePrevious=ModConfig.parkourHighlight=true;
+        ModConfig.parkourRadius=12; ModConfig.parkourDistance=5; ModConfig.parkourDrop=1; ModConfig.parkourRise=1.5; ModConfig.parkourRotation=180;
+        ModConfig.elytraMode=ModConfig.ElytraMode.Boost; ModConfig.elytraBoost=10;
+        ModConfig.aimMode=ModConfig.AimMode.AdvancedSmooth; ModConfig.aimPriority=ModConfig.AimPriority.Angle;
+        ModConfig.aimRange=4; ModConfig.aimFov=60; ModConfig.aimSpeed=5;
+        ModConfig.aimHostile=ModConfig.aimPlayers=true; ModConfig.aimPassive=ModConfig.aimLastHitOnly=false;
+        ModConfig.currentTarget=ModConfig.lockedTarget=null; ModConfig.lockExpireTime=0;
+        for(int i=0;i<ModConfig.BIND_NAMES.length;i++)
+            if(!Studio.persistent(i)) ModConfig.setBind(i,GLFW.GLFW_KEY_UNKNOWN);
+        Studio.sessionReset();
+        AutoParkour.release(client);
+        com.fastmod.module.PracticeAim.reset();
+        com.fastmod.module.StaffList.reset();
+        com.fastmod.render.BlockEspCache.reset();
+        DiscordRpcManager.stop();
+        if(instance!=null){instance.resetDelay();java.util.Arrays.fill(instance.bindPressed,false);}
+        ModConfig.saveShortcuts();
+        Studio.notifyUser("Secondary menu cleared");
     }
 
     private void handleKillAura(MinecraftClient client) {
