@@ -41,17 +41,17 @@ public final class Safe {
         if(item==Items.HONEY_BLOCK)return "Мёд";
         return "Сено";
     }
-    private static Choice choose(MinecraftClient c){
+    private static Choice choose(MinecraftClient c,boolean allowInventory,boolean allowSolid){
         var p=c.player;var inv=p.getInventory();
         for(Item item:new Item[]{Items.WATER_BUCKET,Items.SLIME_BLOCK,Items.HONEY_BLOCK,Items.HAY_BLOCK}){
-            if(rejected.contains(item))continue;
+            if(rejected.contains(item) || !allowSolid && item!=Items.WATER_BUCKET)continue;
             if(item==Items.WATER_BUCKET && c.world.getRegistryKey()==World.NETHER)continue;
             if(item==Items.SLIME_BLOCK && (p.isSneaking()||c.options.sneakKey.isPressed()))continue;
             if(p.getOffHandStack().isOf(item))return new Choice(item,-1,Hand.OFF_HAND);
             int selected=inv.getSelectedSlot();
             if(inv.getStack(selected).isOf(item))return new Choice(item,selected,Hand.MAIN_HAND);
             for(int i=0;i<9;i++)if(inv.getStack(i).isOf(item))return new Choice(item,i,Hand.MAIN_HAND);
-            if(source<0 && p.currentScreenHandler==p.playerScreenHandler)
+            if(allowInventory && source<0 && p.currentScreenHandler==p.playerScreenHandler)
                 for(int i=9;i<36;i++)if(inv.getStack(i).isOf(item))return new Choice(item,i,Hand.MAIN_HAND);
         }
         return null;
@@ -104,6 +104,7 @@ public final class Safe {
         var p=c.player;var w=c.world;
         if(p==null||w==null||c.interactionManager==null){reset();return false;}
         if(player!=p||world!=w){reset();player=p;world=w;}
+        if(!p.isAlive()){reset();return false;}
         if(wait>0)wait--;
         if(previous>=0||source>=0 && (attempted||!ModConfig.safeEnabled||p.isOnGround()||c.currentScreen!=null))restore(c);
         if(!ModConfig.safeEnabled || c.currentScreen!=null || !p.isAlive() || p.isSpectator()
@@ -140,7 +141,8 @@ public final class Safe {
                 || !w.getFluidState(support).isEmpty() || !w.getBlockState(at).isAir() || !w.getFluidState(at).isEmpty()){
             state="Поверхность занята";return false;
         }
-        Choice choice=choose(c);
+        boolean solidFits=p.getY()>=support.getY()+2.03 && !w.getBlockState(support).hasBlockEntity();
+        Choice choice=choose(c,distance>=1.6,solidFits);
         if(choice==null){state="Нет подходящих предметов";return false;}
         var point=ground.getPos();
         var eye=p.getEyePos();
@@ -148,16 +150,12 @@ public final class Safe {
         double reach=p.getBlockInteractionRange();
         if(choice.slot>=9){
             // Prepare from the main inventory in advance (one standard hotbar swap).
-            if(distance<1.6){state="Предмет слишком поздно найден";return false;}
             source=choice.slot;swapHotbar=p.getInventory().getSelectedSlot();
             original=p.getInventory().getStack(swapHotbar).copy();
             c.interactionManager.clickSlot(p.playerScreenHandler.syncId,source,swapHotbar,SlotActionType.SWAP,p);
             attempted=false;wait=1;state="Подготовка: "+name(choice.item);return true;
         }
         if(aim.lengthSquared()>reach*reach)return false;
-        if(choice.item!=Items.WATER_BUCKET && (p.getY()<support.getY()+2.03 || w.getBlockState(support).hasBlockEntity())){
-            state="Мало места для блока";return false;
-        }
         // Verify a clear top-face hit before using the item. Rotation is the actual camera rotation.
         BlockHitResult visible=w.raycast(new RaycastContext(eye,point.add(0,-.005,0),
             RaycastContext.ShapeType.OUTLINE,RaycastContext.FluidHandling.NONE,p));
