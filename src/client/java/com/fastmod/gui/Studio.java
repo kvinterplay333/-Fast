@@ -118,7 +118,7 @@ public final class Studio {
         ModConfig.chinaHatEnabled=Boolean.parseBoolean(p.getProperty("chinaHatEnabled",""+ModConfig.chinaHatEnabled));
         ModConfig.jumpCirclesEnabled=Boolean.parseBoolean(p.getProperty("jumpCirclesEnabled",""+ModConfig.jumpCirclesEnabled));
         ModConfig.attackEffectsEnabled=Boolean.parseBoolean(p.getProperty("attackEffectsEnabled",""+ModConfig.attackEffectsEnabled));
-        ModConfig.attackEffectMode=(int)value(p,"attackEffectMode",ModConfig.attackEffectMode,0,3);
+        ModConfig.attackEffectMode=(int)value(p,"attackEffectMode",ModConfig.attackEffectMode,0,5);
         ModConfig.ldacEnabled=Boolean.parseBoolean(p.getProperty("ldacEnabled",""+ModConfig.ldacEnabled));
         ModConfig.ldacDistance=(int)value(p,"ldacDistance",ModConfig.ldacDistance,1,7200);
         ModConfig.zoomEnabled=Boolean.parseBoolean(p.getProperty("zoomEnabled",""+ModConfig.zoomEnabled));

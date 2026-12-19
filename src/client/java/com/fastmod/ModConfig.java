@@ -126,6 +126,7 @@ public class ModConfig {
     public static boolean visualsEnabled = false;
     public static boolean targetEspEnabled = false;
     public static boolean autoParkourEnabled = false;
+    public static boolean safeEnabled = false;
     public static boolean parkourSmart = true;
     public static boolean parkourSprint = true;
     public static boolean parkourFallProtection = true;
@@ -151,7 +152,7 @@ public class ModConfig {
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    public static final String[] BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff"});
+    public static final String[] BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff", "Safe"});
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
@@ -178,7 +179,7 @@ public class ModConfig {
     }
 
     public static void resetWorldSettings() {
-        killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = false;
+        killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = safeEnabled = false;
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
         saturation = 1;

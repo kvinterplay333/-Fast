@@ -18,7 +18,7 @@ public class FastModScreen extends Screen {
     private int page = 0;
     private boolean wasLeft, wasRight;
     private int section;
-    private static final String[] NAMES = {"Main","Visuals","Modules","Studio","Parkour","Tuning","AimAssist","Layout","Profiles","ESP","Palette","Staff","World"};
+    private static final String[] NAMES = {"Main","Visuals","Modules","Studio","Parkour","Tuning","AimAssist","Layout","Profiles","ESP","Palette","Staff","World","Safe"};
     private final java.util.Map<String, Float> motion = new java.util.HashMap<>();
     private long lastFrame, changedAt, revealAt;
     private float blend;
@@ -36,7 +36,7 @@ public class FastModScreen extends Screen {
     private com.fastmod.module.AntiCheatInfo.Result antiCheat;
     private final long openedAt = System.nanoTime();
     private int ACCENT;
-    private static final int[] ORDER={0,12,1,3,7,8,10,2,4,5,6,9,11};
+    private static final int[] ORDER={0,12,1,3,7,8,10,2,4,5,6,9,11,13};
     private String profileStatus="";
     private int worldTab;
     private boolean interfacePage,blurChanged;
@@ -105,7 +105,7 @@ public class FastModScreen extends Screen {
         long now = System.nanoTime();
         blend = lastFrame == 0 ? 1f : (float)-Math.expm1(-(now-lastFrame)/68_000_000.0);
         lastFrame = now;
-        int panelW = 250, mainH = 286, secretH = mainH;
+        int panelW = 250, mainH = 306, secretH = mainH;
         int total = panelW + 104;
         float scale = Math.max(.01f, Math.min(1.8f, Math.min((width-12f)/total,(height-16f)/mainH)));
         scale=Math.min(scale,Studio.size[6]);
@@ -180,8 +180,8 @@ public class FastModScreen extends Screen {
                     y+=26;
                     if(drawToggle(context,mainX+12,y,panelW-24,22,"AttackEffects",ModConfig.attackEffectsEnabled,mouseX,mouseY,justClicked)) ModConfig.attackEffectsEnabled=!ModConfig.attackEffectsEnabled;
                     y+=26;
-                    String[] effects={"Plasma","Sparks","Wave","Slash"};
-                    if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%4;
+                    String[] effects={"Plasma","Sparks","Wave","Slash","Crystal","Orbit"};
+                    if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%effects.length;
 
                 }
             } else if (section == 0) {
@@ -267,6 +267,23 @@ public class FastModScreen extends Screen {
                     if (ModConfig.discordRpcEnabled) com.fastmod.DiscordRpcManager.start(); else com.fastmod.DiscordRpcManager.stop();
                     ModConfig.save();
                 }
+                } else if(section==13){
+                    if(drawToggle(context,secX+12,sy,panelW-24,24,"Safe",ModConfig.safeEnabled,mouseX,mouseY,justClicked))
+                        ModConfig.safeEnabled=!ModConfig.safeEnabled;
+                    sy+=34;
+                    String[] labels={"Вода","Блок слизи","Блок мёда","Сноп сена"};
+                    int[] colors={0xFF73C6FF,0xFF9CE38A,0xFFF9BD63,0xFFE9D582};
+                    String[] detail={"Гасит падение (кроме Незера)","Гасит удар без Shift","Снижает урон примерно на 80%","Снижает урон примерно на 80%"};
+                    for(int i=0;i<4;i++){
+                        rounded(context,secX+12,sy,panelW-24,35,6,0xFF1B2738);
+                        rounded(context,secX+19,sy+8,15,19,4,colors[i]);
+                        context.drawTextWithShadow(textRenderer,Text.literal(labels[i]),secX+42,sy+5,colors[i]);
+                        context.drawTextWithShadow(textRenderer,Text.literal(detail[i]),secX+42,sy+19,0xFFD3DFED);
+                        sy+=40;
+                    }
+                    context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Safe.status()),secX+panelW/2,sy+8,ACCENT);
+                    context.drawCenteredTextWithShadow(textRenderer,Text.literal("Нужны предметы и доступная поверхность"),secX+panelW/2,sy+25,0xFFA9BECF);
+                    context.drawCenteredTextWithShadow(textRenderer,Text.literal("Нажатие Esc или смена мира прекращает сейф"),secX+panelW/2,sy+38,0xFFA9BECF);
                 } else if(page==1){
                     if(drawButton(context,secX+12,sy,panelW-24,18,interfacePage?"‹  Назад":"Интерфейс и размытие  ›",mouseX,mouseY,justClicked))interfacePage=!interfacePage;
                     sy+=21;
@@ -459,7 +476,7 @@ public class FastModScreen extends Screen {
         rounded(c,x+64,y+17,98,23,7,0xCC0D1321);
         c.drawCenteredTextWithShadow(textRenderer,Text.literal(scene.title),x+113,y+25,0xFFF9FCFF);
         for(int i=0;i<WorldStyle.SCENES.length;i++){
-            int dot=x+78+i*8;
+            int dot=x+(226-WorldStyle.SCENES.length*8)/2+i*8;
             rounded(c,dot,y+48,6,3,1,i==scene.ordinal()?0xFF000000|scene.a:0x91E1E9FF);
             if(click&&hit(dot-1,y+44,8,11,mx,my))WorldStyle.select(WorldStyle.SCENES[i]);
         }
@@ -485,6 +502,7 @@ public class FastModScreen extends Screen {
             WorldStyle.particleSize=drawSlider(c,x,y+126,w,18,"Размер","%",25,300,WorldStyle.particleSize,mx,my,down);
             if(drawToggle(c,x,y+147,w,18,"В пещерах, Незере и Энде",WorldStyle.allDimensions,mx,my,click))
                 WorldStyle.allDimensions=!WorldStyle.allDimensions;
+            WorldStyle.spread=drawSlider(c,x,y+168,w,18,"Дальность","%",25,100,WorldStyle.spread,mx,my,down);
         }else if(worldTab==3){
             if(drawButton(c,x,y,w,18,"Качество  ·  "+WorldStyle.QUALITY[WorldStyle.quality],mx,my,click))
                 WorldStyle.quality=(WorldStyle.quality+1)%WorldStyle.QUALITY.length;
@@ -526,7 +544,7 @@ public class FastModScreen extends Screen {
         String hint=waitingForBind>=0?"Клавиша или Delete для сброса":
             !WorldStyle.on(WorldStyle.Effect.WORLD)?"Эффекты выключены  ·  вкладка Небо":
             WorldStyle.intensity==0?"Яркость 0%  ·  вкладка Вид":"Удерживай ПКМ для просмотра";
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal(hint),x+w/2,top+266,0xFFA9BECF);
+        c.drawCenteredTextWithShadow(textRenderer,Text.literal(hint),x+w/2,top+286,0xFFA9BECF);
     }
 
     private void particlePreview(DrawContext c,int x,int y,long now){
@@ -550,10 +568,16 @@ public class FastModScreen extends Screen {
             }
             int sx=x+3+Math.floorMod((int)px,219),sy=y+3+Math.floorMod((int)py,50);
             int tint=WorldStyle.mix(WorldStyle.scene.a,WorldStyle.scene.b,.5+.5*Math.sin(i));
-            int a=(int)(245*Math.min(1,Math.min(u*6,(1-u)*5)));
+            int a=(int)(245*Math.min(1,Math.min(u*6,(1-u)*5))*WorldStyle.intensity/100);
             int size=1+WorldStyle.particleSize/100;
             c.fill(sx-1,sy-1,sx+size+1,sy+size+1,((a/4)<<24)|tint);
-            c.fill(sx,sy,sx+size,sy+size,(a<<24)|tint);
+            switch(WorldStyle.kind()){
+                case CRYSTAL -> {c.fill(sx,sy-2,sx+1,sy+size+2,(a<<24)|tint);c.fill(sx-1,sy,sx+2,sy+size,(a<<24)|tint);}
+                case BUBBLE -> {c.fill(sx,sy-1,sx+size,sy,(a<<24)|tint);c.fill(sx-1,sy,sx,sy+size,(a<<24)|tint);c.fill(sx+size,sy,sx+size+1,sy+size,(a<<24)|tint);c.fill(sx,sy+size,sx+size,sy+size+1,(a<<24)|tint);}
+                case SNOW,STAR -> {c.fill(sx-2,sy,sx+3,sy+1,(a<<24)|tint);c.fill(sx,sy-2,sx+1,sy+3,(a<<24)|tint);}
+                case PETAL,LEAF -> {c.fill(sx,sy,sx+size+1,sy+1,(a<<24)|tint);c.fill(sx+1,sy+1,sx+size+2,sy+2,(a<<24)|tint);}
+                default -> c.fill(sx,sy,sx+size,sy+size,(a<<24)|tint);
+            }
         }
     }
 

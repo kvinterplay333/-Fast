@@ -31,6 +31,7 @@ final class ModuleSearch extends Screen {
                 int id=ids.get(slot+page*results.size());
                 var effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[id]);
                 if(effect!=null)parent.jump(12,effect.tab);
+                else if(ModConfig.BIND_NAMES[id].equals("Safe"))parent.jump(13,0);
                 else parent.jump(id==28||ModConfig.BIND_NAMES[id].equals("TrollingStaff")?11:id<SECTION.length?SECTION[id]:3,id==10||id==11?1:0);
                 close();
             }).dimensions(x,42+i*22,220,20).build()));

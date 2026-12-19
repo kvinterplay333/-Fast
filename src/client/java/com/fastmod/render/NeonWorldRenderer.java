@@ -124,7 +124,25 @@ public final class NeonWorldRenderer {
             case 0 -> {arc(p,radius,0,TAU,fade);arc(p.add(0,.15,0),radius*.72,0,TAU,fade*.6f);}
             case 1 -> {for(int i=0;i<12;i++){double a=TAU*i/12;line(point(p,radius*.55,a,Math.sin(a*3)*radius*.3),point(p,radius,a,Math.sin(a*3)*radius*.6),fade);}}
             case 2 -> {arc(p,radius,0,TAU,fade);arc(p,radius*.78,0,TAU,fade*.5f);}
-            default -> {for(int i=0;i<32;i++){double a=-1.2+2.4*i/32,b=-1.2+2.4*(i+1)/32;line(p.add(Math.cos(a)*radius,Math.sin(a)*radius,0),p.add(Math.cos(b)*radius,Math.sin(b)*radius,0),fade);}}
+            case 3 -> {for(int i=0;i<32;i++){double a=-1.2+2.4*i/32,b=-1.2+2.4*(i+1)/32;line(p.add(Math.cos(a)*radius,Math.sin(a)*radius,0),p.add(Math.cos(b)*radius,Math.sin(b)*radius,0),fade);}}
+            case 4 -> {
+                for(int i=0;i<16;i++){
+                    double a=i*TAU/16+u*.85;
+                    Vec3d center=point(p,radius*.72,a,Math.sin(a*2+u*4)*radius*.48);
+                    Vec3d tip=point(p,radius*1.12,a,Math.sin(a*2+u*4)*radius*.65);
+                    line(center,tip,fade);
+                    line(center,point(p,radius*.89,a+.12,Math.sin(a*2+u*4)*radius*.45),fade*.68f);
+                    line(center,point(p,radius*.89,a-.12,Math.sin(a*2+u*4)*radius*.45),fade*.68f);
+                }
+            }
+            default -> {
+                for(int band=0;band<3;band++)for(int i=0;i<36;i++){
+                    double a=i*TAU/36,b=(i+1)*TAU/36,tilt=band*Math.PI/3+u*1.3;
+                    Vec3d x=p.add(radius*Math.cos(a),radius*Math.sin(a)*Math.cos(tilt),radius*Math.sin(a)*Math.sin(tilt));
+                    Vec3d y=p.add(radius*Math.cos(b),radius*Math.sin(b)*Math.cos(tilt),radius*Math.sin(b)*Math.sin(tilt));
+                    line(x,y,fade*.8f);
+                }
+            }
         }
     }
     private void box(Box b,float opacity){

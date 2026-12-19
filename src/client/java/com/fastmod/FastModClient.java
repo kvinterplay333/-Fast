@@ -112,6 +112,7 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.module.Safe.reset();
         com.fastmod.module.TrollingStaff.reset(MinecraftClient.getInstance());
         InventoryActions.reset();
         com.fastmod.module.StaffList.reset();
@@ -203,6 +204,7 @@ public class FastModClient implements ClientModInitializer {
             Studio.tick(client);
             com.fastmod.module.Ldac.tick(client);
             if (client.currentScreen != null) {
+                com.fastmod.module.Safe.tick(client);
                 com.fastmod.module.TrollingStaff.tick(client);
                 for(int i=0;i<bindPressed.length;i++) {
                     int key=ModConfig.getBind(i);
@@ -220,6 +222,7 @@ public class FastModClient implements ClientModInitializer {
                 if (pressed && !bindPressed[i] && !InventoryActions.ownsKey(key)) {
                     WorldStyle.Effect effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[i]);
                     if(ModConfig.BIND_NAMES[i].equals("TrollingStaff")) com.fastmod.module.TrollingStaff.toggle(client);
+                    else if(ModConfig.BIND_NAMES[i].equals("Safe")) ModConfig.safeEnabled=!ModConfig.safeEnabled;
                     else if(effect!=null)WorldStyle.toggle(effect);
                     else switch (i) {
                         case 0 -> ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
@@ -275,6 +278,13 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
+            if(com.fastmod.module.Safe.tick(client)) {
+                AutoParkour.release(client);
+                com.fastmod.module.PracticeAim.reset();
+                ModConfig.currentTarget=null;
+                resetDelay();
+                return;
+            }
             if(com.fastmod.module.TrollingStaff.enabled()) {
                 AutoParkour.release(client);
                 com.fastmod.module.PracticeAim.reset();
@@ -298,7 +308,8 @@ public class FastModClient implements ClientModInitializer {
 
     public static void clearSecondary(MinecraftClient client) {
         com.fastmod.module.TrollingStaff.reset(client);
-        ModConfig.killAuraEnabled=ModConfig.autoParkourEnabled=ModConfig.elytraFlyEnabled=ModConfig.aimAssistEnabled=false;
+        ModConfig.killAuraEnabled=ModConfig.autoParkourEnabled=ModConfig.elytraFlyEnabled=ModConfig.aimAssistEnabled=ModConfig.safeEnabled=false;
+        com.fastmod.module.Safe.reset();
         ModConfig.silentEnabled=ModConfig.visualsEnabled=ModConfig.targetEspEnabled=false;
         ModConfig.discordRpcEnabled=ModConfig.espEnabled=ModConfig.blockEspEnabled=ModConfig.fullBrightEnabled=ModConfig.staffListEnabled=false;
         ModConfig.espBlocks.clear(); ModConfig.espPlayers=ModConfig.espMobs=true; ModConfig.blockEspRadius=16;

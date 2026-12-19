@@ -22,7 +22,7 @@ public abstract class GameRendererSaturationMixin {
     private void fastmod$saturation(CallbackInfo ci) {
         boolean own=postProcessorId!=null && postProcessorId.getNamespace().equals("fastmod") && postProcessorId.getPath().startsWith("saturation_");
         int level=ModConfig.saturation;
-        boolean bloom=WorldStyle.on(WorldStyle.Effect.BLOOM);
+        boolean bloom=WorldStyle.on(WorldStyle.Effect.BLOOM)&&WorldStyle.intensity>0;
         if (MinecraftClient.getInstance().world==null || (level==1 && !bloom)) {
             if(own) postProcessorId=null;
             return;

@@ -86,6 +86,14 @@ final class WorldScene {
         return base.add(cos(angle)*r,h,sin(angle)*r);
     }
     private void sky(double r,double opacity){
+        if(on(Effect.HORIZON)){
+            for(int i=0;i<96;i++){
+                double a=TURN*i/96,b=TURN*(i+1)/96;
+                int rgb=mix(mistColor,secondaryColor,.28+.22*sin(a*3+t*.21));
+                strip(polar(eye,a,r,.02*r),polar(eye,b,r,.02*r),
+                    polar(eye,b,r,.21*r),polar(eye,a,r,.21*r),color(rgb,opacity*.48),rgb);
+            }
+        }
         if(on(Effect.AURORA)){
             int segments=64+32*quality;
             for(int layer=0;layer<(quality==0?1:2);layer++){
@@ -163,7 +171,7 @@ final class WorldScene {
             if(rel.dotProduct(forward)<.1||distance<.65||distance>reach+1)continue;
             fade*=min(1,(reach+1-distance)*.35)*min(1,(distance-.65)*1.25);
             double size=(.021+.019*s.drift)*unit*(mote?particleSize*.01:1);
-            if(mote)size*=1+distance*.09;
+            if(mote)size*=1+distance*.085;
             if(mote && trajectory==8){
                 double pulse=size*(3+1.6*sin(phase*3));
                 halo(p,right.multiply(pulse),up.multiply(pulse),rgb,fade*.56);
@@ -173,7 +181,17 @@ final class WorldScene {
                 Vec3d edge=right.multiply(size*.44);
                 strip(tail.subtract(edge),tail.add(edge),p.add(edge),p.subtract(edge),color(rgb,0),color(rgb,fade*.9));
             }
-            if(s.effect==Effect.MIST){
+            if(s.effect==Effect.WIND){
+                Vec3d last=null,edge=null;
+                for(int i=0;i<=12;i++){
+                    double a=i/12.0;
+                    Vec3d q=p.add((a-.5)*3*unit,.23*unit*sin(a*TURN+phase),.5*cos(phase+a*TURN));
+                    Vec3d wing=up.multiply(.07*unit*sin(a*PI));
+                    if(last!=null)strip(last.subtract(edge),last.add(edge),q.add(wing),q.subtract(wing),
+                        color(primaryColor,fade*.37*sin((i-1)/12.0*PI)),color(secondaryColor,fade*.37*sin(a*PI)));
+                    last=q;edge=wing;
+                }
+            }else if(s.effect==Effect.MIST){
                 halo(p,right.multiply(3.8*unit),up.multiply(.61*unit),mistColor,fade*.23);
             }else if(s.effect==Effect.FIREFLIES){
                 double blink=.22+.78*pow(.5+.5*cos(phase*2.8),2);
@@ -184,7 +202,31 @@ final class WorldScene {
                 Vec3d y=up.multiply(cos(angle)).subtract(right.multiply(sin(angle))).multiply(size*(.6+.32*sin(phase*3)));
                 strip(p.subtract(x),p.subtract(y),p.add(x),p.add(y),color(rgb,fade),color(mix(rgb,0xffffff,.62),fade));
             }else if(type==Flake.SNOW){
-                card(p,right.multiply(size*.64),up.multiply(size*.64),color(0xffffff,.86*fade));
+                for(int arm=0;arm<3;arm++){
+                    double a=arm*PI/3+phase*.15;
+                    Vec3d axis=right.multiply(cos(a)).add(up.multiply(sin(a)));
+                    Vec3d across=up.multiply(cos(a)).subtract(right.multiply(sin(a)));
+                    card(p,axis.multiply(size*1.35),across.multiply(size*.14),color(0xE2F8FF,.9*fade));
+                }
+            }else if(type==Flake.CRYSTAL){
+                Vec3d x=right.multiply(size*1.05),y=up.multiply(size*1.9);
+                strip(p.add(y),p.subtract(x),p,p,color(mix(rgb,0xffffff,.8),fade),color(rgb,fade));
+                strip(p.add(y),p,p.add(x),p.add(x),color(rgb,fade),color(rgb,fade*.6));
+                strip(p.subtract(y),p.add(x),p,p,color(rgb,fade),color(secondaryColor,fade));
+                strip(p.subtract(y),p,p.subtract(x),p.subtract(x),color(rgb,fade*.6),color(rgb,fade));
+                halo(p,x.multiply(2.4),y.multiply(1.7),rgb,fade*.26);
+            }else if(type==Flake.BUBBLE){
+                int steps=12;
+                for(int i=0;i<steps;i++){
+                    double a=i*TURN/steps,b=(i+1)*TURN/steps;
+                    Vec3d ax=right.multiply(cos(a)).add(up.multiply(sin(a))).multiply(size*1.7);
+                    Vec3d bx=right.multiply(cos(b)).add(up.multiply(sin(b))).multiply(size*1.7);
+                    strip(p.add(ax),p.add(bx),p.add(bx.multiply(.79)),p.add(ax.multiply(.79)),
+                        color(mix(rgb,0xffffff,.45+.25*sin(a)),fade*.82),color(rgb,fade*.25));
+                }
+                halo(p.add(right.multiply(-size*.58)).add(up.multiply(size*.7)),right.multiply(size*.6),up.multiply(size*.5),0xffffff,fade*.85);
+            }else if(type==Flake.STAR){
+                spark(p,size*1.3,rgb,fade,true);
             }else spark(p,size,rgb,fade,type==Flake.SPARK);
         }
     }
@@ -248,6 +290,12 @@ final class WorldScene {
                 int c=color(primaryColor,fade*.68);
                 card(p,across,axis.multiply(-.074*unit),c);
                 card(p.subtract(axis.multiply(.134*unit)),across.multiply(.88),axis.multiply(-.036*unit),c);
+            }else if(e.effect()==Effect.SPRINT){
+                for(int i=0;i<5;i++){
+                    double a=e.yaw()+PI+(i-2)*.36;
+                    Vec3d q=p.add(-sin(a)*u*(.65+i*.07),.04+sin(u*PI)*.22,cos(a)*u*(.65+i*.07));
+                    spark(q,.045*unit*(1-.5*u),primaryColor,fade*.82,true);
+                }
             }else if(e.effect()==Effect.RIPPLES){
                 ring(p,(.06+.88*u)*unit,.037,fade*.85,0xC6F9FF,28,false);
                 if(u>.3)ring(p,(u-.29)*.7*unit,.026,fade*.53,primaryColor,24,false);
