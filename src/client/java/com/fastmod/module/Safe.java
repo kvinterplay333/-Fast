@@ -45,7 +45,7 @@ public final class Safe {
         var p=c.player;var inv=p.getInventory();
         for(Item item:new Item[]{Items.WATER_BUCKET,Items.SLIME_BLOCK,Items.HONEY_BLOCK,Items.HAY_BLOCK}){
             if(rejected.contains(item))continue;
-            if(item==Items.WATER_BUCKET && c.world.getDimension().ultrawarm())continue;
+            if(item==Items.WATER_BUCKET && c.world.getRegistryKey()==World.NETHER)continue;
             if(item==Items.SLIME_BLOCK && (p.isSneaking()||c.options.sneakKey.isPressed()))continue;
             if(p.getOffHandStack().isOf(item))return new Choice(item,-1,Hand.OFF_HAND);
             int selected=inv.getSelectedSlot();

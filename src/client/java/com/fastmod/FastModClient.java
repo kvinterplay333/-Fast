@@ -232,7 +232,7 @@ public class FastModClient implements ClientModInitializer {
                         case 4 -> ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
                         case 5 -> ModConfig.aimAssistEnabled = !ModConfig.aimAssistEnabled;
                         case 6 -> ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
-                        case 7 -> { ModConfig.saturation = ModConfig.saturation == 1 ? 2 : 1; }
+                        case 7 -> { ModConfig.saturation = ModConfig.saturation >= 3 ? 1 : ModConfig.saturation + 1; }
                         case 8 -> ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
                         case 9 -> ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
                         case 10 -> ModConfig.jumpCirclesEnabled = !ModConfig.jumpCirclesEnabled;
@@ -309,7 +309,6 @@ public class FastModClient implements ClientModInitializer {
     public static void clearSecondary(MinecraftClient client) {
         com.fastmod.module.TrollingStaff.reset(client);
         ModConfig.killAuraEnabled=ModConfig.autoParkourEnabled=ModConfig.elytraFlyEnabled=ModConfig.aimAssistEnabled=ModConfig.safeEnabled=false;
-        com.fastmod.module.Safe.reset();
         ModConfig.silentEnabled=ModConfig.visualsEnabled=ModConfig.targetEspEnabled=false;
         ModConfig.discordRpcEnabled=ModConfig.espEnabled=ModConfig.blockEspEnabled=ModConfig.fullBrightEnabled=ModConfig.staffListEnabled=false;
         ModConfig.espBlocks.clear(); ModConfig.espPlayers=ModConfig.espMobs=true; ModConfig.blockEspRadius=16;
