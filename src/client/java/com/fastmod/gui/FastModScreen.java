@@ -68,8 +68,13 @@ public class FastModScreen extends Screen {
             if (pageDownCount >= 3) {
                 secretUnlocked = !secretUnlocked;
                 pageDownCount = 0;
-                page = secretUnlocked ? 10 : 0;
+                page = 0;
                 waitingForBind = draggingSlider = -1;
+                if(secretUnlocked) {
+                    wasPageDownPressed = true;
+                    client.setScreen(new CombatScreen(this));
+                    return;
+                }
             }
         }
         wasPageDownPressed = isPageDown;
@@ -192,6 +197,11 @@ public class FastModScreen extends Screen {
         if (secretUnlocked && !visualsTab) {
             int secX = compact ? (layoutWidth-panelW)/2 : layoutWidth/2+8;
             int secY = Math.max(compact ? 32 : 4, (layoutHeight-secretH)/2);
+            if (drawButton(context, secX+8, secY+secretH+4, panelW-16, 20, "Combat modules",mouseX,mouseY,justClicked)) {
+                wasMouseDown = true;
+                client.setScreen(new CombatScreen(this));
+                return;
+            }
             String section = switch (page) {
                 case 0 -> "KillAura";
                 case 4 -> "AimAssist";

@@ -20,7 +20,7 @@ public final class PracticeAim {
         lastHit=previous=null; hitAt=0; previousMode=null; yawSpeed=pitchSpeed=0;
     }
     private static boolean accepts(LivingEntity target) {
-        if (CombatModules.protectedFriend(target)) return false;
+        if (CombatExtras.excluded(target)) return false;
         if(target instanceof PlayerEntity) return ModConfig.aimPlayers;
         if(target instanceof HostileEntity) return ModConfig.aimHostile;
         if(target instanceof PassiveEntity) return ModConfig.aimPassive;

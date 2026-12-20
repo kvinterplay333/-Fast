@@ -37,3 +37,28 @@ Right Alt → три нажатия Page Down: откроется страниц
 
 Функции включаются независимо, по умолчанию выключены и сбрасываются между игровыми сеансами.
 Второе меню сохраняет предыдущие модули. Реализации самостоятельные; специальных режимов Nuclear для отдельных серверов, его ресурсов и байткода здесь нет.
+
+### Combat browser
+
+Right Alt → 3× Page Down opens the Combat module browser. Left click toggles;
+right click (or the arrow button) opens module settings. Scroll or page buttons
+navigate the module list and settings independently. Back returns to the
+previous secondary menu. All new options and binds are session-only.
+
+The additional independent implementations are deliberately vanilla-oriented:
+- AutoSwap / ArrowSwap: one-shot normal offhand inventory swap.
+- AuraSwap: one-shot selection of a Fast attack module.
+- AntiBot: optional conservative tab-list filter; it can exclude custom NPCs and does not remove entities.
+- CrystalAura / AntiCrystal / AutoExplosion / CrystalOptimizer: crosshair crystal interactions, health/range/distance and shared delay; the last two require the use key. No hidden rotations, server-specific modes or damage calculator.
+- AnchorAura: ordinary crosshair anchor interaction in the Overworld/End; health/distance guard and nearby target.
+- WebTrap: cobweb placement on the aimed block near a visible enemy.
+- TargetPearl: one-shot normal pearl throw toward a recent target when already aimed at it.
+- TargetStrafe: orient toward a visible target while manually strafing, with optional jump.
+- ElytraTarget / ProjectileHelper: smoothly aim toward a visible recent target, with approximate movement lead.
+- CriticalAssist: natural jump helper, **not** Nuclear's PacketCriticals packet behavior.
+- InterruptHealing: ordinary attacks on a visible entity using a healing item.
+
+Nuclear's AimDayz, SyncTps, and Xbox remain unimplemented pending a description
+of their actual functions. Exact Nuclear server-specific modes and parameter
+defaults are not replicated. The explosion guards are approximate, not damage
+simulation or a guarantee against self-damage.

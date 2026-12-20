@@ -120,7 +120,10 @@ public class ModConfig {
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    public static final String[] BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "TriggerBot", "AutoTotem", "AutoPotion", "AutoMace", "NoFriendDamage"};
+    private static final String[] BASE_BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "TriggerBot", "AutoTotem", "AutoPotion", "AutoMace", "NoFriendDamage"};
+    public static final String[] BIND_NAMES = java.util.stream.Stream.concat(
+        java.util.Arrays.stream(BASE_BIND_NAMES),
+        java.util.Arrays.stream(com.fastmod.module.CombatExtras.bindingNames())).toArray(String[]::new);
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
@@ -152,6 +155,7 @@ public class ModConfig {
         triggerCritOnly = totemHotbarOnly = false;
         triggerDelayTicks = 1; totemHealth = 8; potionHealth = 10; maceMinFall = 3;
         combatFriends.clear();
+        com.fastmod.module.CombatExtras.reset();
         killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = false;
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;

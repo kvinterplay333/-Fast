@@ -46,7 +46,7 @@ public final class CombatModules {
         if (!(mc.crosshairTarget instanceof EntityHitResult hit)
             || !(hit.getEntity() instanceof LivingEntity living) || living == mc.player
             || !living.isAlive() || living.isRemoved() || living.getEntityWorld() != mc.world
-            || protectedFriend(living) || !mc.player.canSee(living)) return null;
+            || CombatExtras.excluded(living) || !mc.player.canSee(living)) return null;
         if (living instanceof PlayerEntity p && (p.isSpectator() || p.getAbilities().creativeMode)) return null;
         return living;
     }

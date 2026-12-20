@@ -9,6 +9,7 @@ import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
 import com.fastmod.module.CombatModules;
+import com.fastmod.module.CombatExtras;
 import com.fastmod.module.ElytraFly;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -238,6 +239,7 @@ public class FastModClient implements ClientModInitializer {
                         case 21 -> ModConfig.autoPotionEnabled = !ModConfig.autoPotionEnabled;
                         case 22 -> ModConfig.autoMaceEnabled = !ModConfig.autoMaceEnabled;
                         case 23 -> ModConfig.noFriendDamageEnabled = !ModConfig.noFriendDamageEnabled;
+                        default -> CombatExtras.toggleBind(i);
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
@@ -267,7 +269,7 @@ public class FastModClient implements ClientModInitializer {
 
             AutoParkour.tick(client);
             ElytraFly.tick(client);
-            if (CombatModules.tick(client)) {
+            if (CombatModules.tick(client) || CombatExtras.tick(client)) {
                 ModConfig.currentTarget = null;
                 return;
             }
@@ -335,7 +337,7 @@ public class FastModClient implements ClientModInitializer {
 
     private LivingEntity findTarget(MinecraftClient client) {
         if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
-            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive() && !CombatModules.protectedFriend(ModConfig.lockedTarget)) {
+            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive() && !CombatExtras.excluded(ModConfig.lockedTarget)) {
                 double dist = client.isInSingleplayer() && !(ModConfig.lockedTarget instanceof PlayerEntity)
                     ? Math.sqrt(ModConfig.lockedTarget.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
                     : client.player.distanceTo(ModConfig.lockedTarget);
@@ -351,7 +353,7 @@ public class FastModClient implements ClientModInitializer {
 
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity living)) continue;
-            if (living == client.player || !living.isAlive() || CombatModules.protectedFriend(living)) continue;
+            if (living == client.player || !living.isAlive() || CombatExtras.excluded(living)) continue;
             if (!matchesFilter(living)) continue;
             if (client.isInSingleplayer() && !(living instanceof PlayerEntity) && !client.player.canSee(living)) continue;
 
