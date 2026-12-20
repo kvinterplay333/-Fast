@@ -50,11 +50,9 @@ public final class CombatExtras {
     private CombatExtras() {}
 
     public static String[] bindingNames() { return Arrays.stream(Module.values()).map(m -> m.label).toArray(String[]::new); }
-    public static void toggleBind(int index) {
-        int n = index - 24;
-        if (n >= 0 && n < Module.values().length) {
-            Module m = Module.values()[n]; m.enabled = !m.enabled;
-        }
+    public static boolean toggleBind(String name) {
+        for(Module m:Module.values()) if(m.label.equals(name)) { m.enabled=!m.enabled; return true; }
+        return false;
     }
 
     public static void reset() {

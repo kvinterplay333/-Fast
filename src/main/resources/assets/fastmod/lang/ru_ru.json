@@ -1,0 +1,12 @@
+{
+  "fastmod.title.standard": "Обычное меню",
+  "fastmod.studio.inventory": "Инвентарь",
+  "fastmod.studio.pause": "Меню Esc",
+  "fastmod.chest.store": "В сундук",
+  "fastmod.chest.take": "Забрать",
+  "fastmod.chest.store.tip": "Сложить рюкзак и хотбар в сундук",
+  "fastmod.chest.take.tip": "Забрать всё, что помещается в инвентарь",
+  "fastmod.drop.main": "Alt + Q  ·  Выбросить рюкзак и хотбар",
+  "fastmod.drop.gear": "Alt + Q  ·  Выбросить всё с экипировкой",
+  "fastmod.drop.option": "Alt + Q с бронёй и второй рукой"
+}

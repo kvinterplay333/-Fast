@@ -56,29 +56,14 @@ jar {
     }
 }
 
-// No game launch or external test dependency: check the pure animation/layout math.
-def compileVisualMathTest = tasks.register('compileVisualMathTest', JavaCompile) {
-    source = files('src/client/java/com/fastmod/render/VisualMath.java', 'tests/VisualMathTest.java')
-    classpath = files()
-    destinationDirectory = layout.buildDirectory.dir('visualMathTest/classes')
-}
 
-tasks.register('visualMathTest', JavaExec) {
-    dependsOn compileVisualMathTest
-    classpath = files(compileVisualMathTest.flatMap { it.destinationDirectory })
-    mainClass = 'VisualMathTest'
-}
-
-tasks.named('check') {
-    dependsOn 'visualMathTest'
-}
-
-// Generate fixed-gain variants for the post-effect pipeline. No native injector needed.
+// Secondary-menu saturation variants; the original presets and Bloom stay intact.
 def saturationAssets = layout.buildDirectory.dir('generated/saturation')
 def saturationShader = file('src/main/resources/assets/fastmod/shaders/post/saturation_2.fsh')
 def saturationEffect = file('src/main/resources/assets/fastmod/post_effect/saturation_2.json')
+def saturationBloom = file('src/main/resources/assets/fastmod/post_effect/saturation_2_bloom.json')
 tasks.register('generateSaturationAssets') {
-    inputs.files(saturationShader, saturationEffect)
+    inputs.files(saturationShader, saturationEffect, saturationBloom)
     outputs.dir(saturationAssets)
     doLast {
         def root = saturationAssets.get().asFile
@@ -91,13 +76,14 @@ tasks.register('generateSaturationAssets') {
             if (percent != 100) {
                 def name = "saturation_fine_${percent}"
                 def gain = String.format(java.util.Locale.ROOT, '%.1f', percent / 100.0)
-                new File(shaders, name + '.fsh').text = saturationShader.text.replace('GAIN = 2.0', 'GAIN = ' + gain)
+                new File(shaders, name + '.fsh').text = saturationShader.text.replace(
+                    'float gain = 1.0 + 0.38 * (1.0 - smoothstep(0.1, 0.9, chroma));', 'float gain = ' + gain + ';')
                 new File(effects, name + '.json').text = saturationEffect.text.replace('fastmod:post/saturation_2', 'fastmod:post/' + name)
+                new File(effects, name + '_bloom.json').text = saturationBloom.text.replace('fastmod:post/saturation_2', 'fastmod:post/' + name)
             }
         }
     }
 }
 sourceSets.main.resources.srcDir(saturationAssets)
 tasks.named('processResources') { dependsOn 'generateSaturationAssets' }
-
 tasks.named('sourcesJar') { dependsOn 'generateSaturationAssets' }

@@ -8,20 +8,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class VisualEffects {
-    public record Effect(Vec3d center,long start,int mode,double direction) {}
+    public record Effect(Vec3d center,long start,int mode) {}
     private static Object player;
     private static boolean grounded;
     private static Vec3d groundPos;
     public static final List<Effect> jumps=new ArrayList<>(), hits=new ArrayList<>();
-    public static void reset() { player=null; grounded=false; groundPos=null; jumps.clear(); hits.clear(); NeonWorldRenderer.resetAnimation(); }
+    public static void reset() { WorldMotion.reset(); player=null; groundPos=null; jumps.clear(); hits.clear(); }
     public static void tick(MinecraftClient client) {
         var p=client.player;
         if(p==null || client.world==null) { reset(); return; }
         if(player!=p) { reset(); player=p; grounded=p.isOnGround(); }
+        WorldMotion.tick(client);
         boolean onGround=p.isOnGround();
         if(onGround) groundPos=new Vec3d(p.getX(),p.getY()+.025,p.getZ());
         if(ModConfig.jumpCirclesEnabled && grounded && !onGround && p.getVelocity().y>.08 && groundPos!=null)
-            add(jumps,new Effect(groundPos,System.nanoTime(),0,0));
+            add(jumps,new Effect(groundPos,System.nanoTime(),0));
         grounded=onGround;
         long now=System.nanoTime();
         jumps.removeIf(e->now-e.start()>800_000_000L);
@@ -34,9 +35,7 @@ public final class VisualEffects {
         list.add(effect);
     }
     public static void hit(MinecraftClient client,Entity target) {
-        if(ModConfig.attackEffectsEnabled && client.world!=null && client.player!=null && target!=null) {
-            double direction = Math.atan2(target.getZ()-client.player.getZ(), target.getX()-client.player.getX()) + Math.PI/2;
-            add(hits,new Effect(target.getBoundingBox().getCenter(),System.nanoTime(),ModConfig.attackEffectMode,direction));
-        }
+        if(ModConfig.attackEffectsEnabled && client.world!=null && target!=null)
+            add(hits,new Effect(target.getBoundingBox().getCenter(),System.nanoTime(),ModConfig.attackEffectMode));
     }
 }

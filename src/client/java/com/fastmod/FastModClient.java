@@ -1,15 +1,13 @@
 package com.fastmod;
 
+import com.fastmod.render.WorldStyle;
+
 import com.fastmod.gui.FastModScreen;
-import com.fastmod.render.FastHud;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.util.Identifier;
+import com.fastmod.gui.Studio;
+import com.fastmod.gui.InventoryActions;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
-import com.fastmod.module.CombatModules;
-import com.fastmod.module.CombatExtras;
 import com.fastmod.module.ElytraFly;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -27,6 +25,7 @@ import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 
@@ -34,6 +33,7 @@ import java.util.Random;
 
 public class FastModClient implements ClientModInitializer {
     private static KeyBinding openGuiKey;
+    private static FastModClient instance;
     private final Random random = new Random();
 
     private final java.util.Set<Integer> macroPressed = new java.util.HashSet<>();
@@ -57,8 +57,13 @@ public class FastModClient implements ClientModInitializer {
     private boolean handleLocalCommand(String message) {
         String[] parts = message.trim().split("\\s+", 2);
         String action = parts[0].toLowerCase(java.util.Locale.ROOT);
+        if(action.equals(".layout")){
+            feedback("Чат: левый Alt + ЛКМ для перемещения, удерживай = или - для масштаба.");
+            return true;
+        }
         if (action.equals(".help")) {
-            feedback(".bind <FastPlace|FastBreak> <key|none>");
+            feedback(".layout — редактор HUD");
+            feedback(".bind <module> <key|none>");
             feedback(".macro </command> <key>  |  .macro none <key>");
             feedback(".friend add/remove <name> | .friend list/clear");
             return true;
@@ -85,11 +90,12 @@ public class FastModClient implements ClientModInitializer {
         int key = parseKey(args.substring(split + 1));
         if (key == -2) { feedback("Unknown or reserved key"); return true; }
         if (action.equals(".bind")) {
-            switch (value.toLowerCase(java.util.Locale.ROOT)) {
-                case "fastplace" -> ModConfig.fastUseKey = key;
-                case "fastbreak", "fastbreake" -> ModConfig.fastBreakKey = key;
-                default -> { feedback("Available modules: FastPlace, FastBreak"); return true; }
-            }
+            int index=-1;
+            for(int i=0;i<ModConfig.BIND_NAMES.length;i++)
+                if(ModConfig.BIND_NAMES[i].equalsIgnoreCase(value)) index=i;
+            if(index<0){feedback("Unknown module");return true;}
+            ModConfig.setBind(index,key);
+            Studio.save();
         } else {
             if (key < 0) { feedback("Specify a valid macro key"); return true; }
             if (value.equalsIgnoreCase("none")) ModConfig.macros.remove(key);
@@ -97,8 +103,10 @@ public class FastModClient implements ClientModInitializer {
             else { feedback("Macro must start with /"); return true; }
             macroPressed.add(key);
         }
+        ModConfig.saveShortcuts();
+        Studio.save();
         ModConfig.save();
-        feedback((action.equals(".macro") ? "Session macro: " : "Saved: ") + value + " " + args.substring(split + 1));
+        feedback("Set: " + value + " " + args.substring(split + 1));
         return true;
     }
 
@@ -109,7 +117,7 @@ public class FastModClient implements ClientModInitializer {
             if (key < GLFW.GLFW_KEY_SPACE || key > GLFW.GLFW_KEY_LAST) continue;
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
             if (!down) macroPressed.remove(key);
-            else if (macroPressed.add(key) && client.currentScreen == null && client.isWindowFocused() && client.getNetworkHandler() != null)
+            else if (macroPressed.add(key) && !InventoryActions.ownsKey(key) && client.currentScreen == null && client.getNetworkHandler() != null)
                 client.getNetworkHandler().sendChatCommand(entry.getValue());
         }
     }
@@ -119,17 +127,22 @@ public class FastModClient implements ClientModInitializer {
     private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
+        com.fastmod.module.CombatModules.reset();
+        com.fastmod.module.ServerTps.reset();
+        com.fastmod.module.Safe.reset();
+        com.fastmod.module.TrollingStaff.reset(MinecraftClient.getInstance());
+        InventoryActions.reset();
         com.fastmod.module.StaffList.reset();
         com.fastmod.render.BlockEspCache.reset();
         com.fastmod.render.VisualEffects.reset();
-        FastHud.reset();
-        CombatModules.reset();
-        com.fastmod.module.ServerTps.reset();
         com.fastmod.module.ScrollZoom.reset();
         com.fastmod.module.PracticeAim.reset();
         com.fastmod.module.Ldac.release();
         DiscordRpcManager.stop();
         ModConfig.resetWorldSettings();
+        Studio.sessionReset();
+        Studio.read(0);
+        ModConfig.loadShortcuts();
         macroPressed.clear();
         java.util.Arrays.fill(bindPressed, false);
         extraDelayTicks=0;
@@ -138,9 +151,12 @@ public class FastModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        instance=this;
         ModConfig.load();
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
-                Identifier.of("fastmod", "hud"), FastHud::render);
+        Studio.read(0);
+        ModConfig.loadShortcuts();
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register(com.fastmod.gui.FastBrowser::install);
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.util.Identifier.of("fastmod","studio"),Studio::hud);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(com.fastmod.render.NeonWorldRenderer::render);
         if (ModConfig.discordRpcEnabled) DiscordRpcManager.start();
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
@@ -155,6 +171,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            Studio.save();
             AutoParkour.release(client);
             com.fastmod.render.VisualEffects.reset();
             ModConfig.currentTarget = null;
@@ -166,8 +183,10 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.fastmod.module.TrollingStaff.reset(client);
             com.fastmod.module.Ldac.release();
             ModConfig.save();
+            Studio.save();
             DiscordRpcManager.stop();
         });
 
@@ -180,8 +199,9 @@ public class FastModClient implements ClientModInitializer {
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
-                if (CombatModules.protectedFriend(living)) return ActionResult.FAIL;
-                CombatModules.recordHit();
+                if(com.fastmod.module.TrollingStaff.running()) return ActionResult.PASS;
+                if(com.fastmod.module.CombatModules.protectedFriend(living)) return ActionResult.FAIL;
+                com.fastmod.module.CombatModules.recordHit();
                 com.fastmod.module.ServerTps.recordAttack();
                 com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
                 rememberTarget(living);
@@ -191,6 +211,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            InventoryActions.tick(client);
             while (openGuiKey.wasPressed()) {
                 if(client.world!=null && client.player!=null) client.setScreen(new FastModScreen());
             }
@@ -200,14 +221,17 @@ public class FastModClient implements ClientModInitializer {
             com.fastmod.render.VisualEffects.tick(client);
             com.fastmod.render.BlockEspCache.tick(client);
             com.fastmod.module.StaffList.tick(client);
+            Studio.tick(client);
             com.fastmod.module.Ldac.tick(client);
-            if (client.currentScreen != null || !client.isWindowFocused()) {
+            if (client.currentScreen != null) {
+                com.fastmod.module.Safe.tick(client);
+                com.fastmod.module.TrollingStaff.tick(client);
                 for(int i=0;i<bindPressed.length;i++) {
                     int key=ModConfig.getBind(i);
                     bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
                 }
-                AutoParkour.release(client);
-                CombatModules.pause();
+                AutoParkour.tick(client);
+                com.fastmod.module.CombatModules.pause();
                 ModConfig.currentTarget = null;
                 return;
             }
@@ -216,8 +240,14 @@ public class FastModClient implements ClientModInitializer {
                 int key = ModConfig.getBind(i);
                 boolean pressed = key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST
                     && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
-                if (pressed && !bindPressed[i]) {
-                    switch (i) {
+                if (pressed && !bindPressed[i] && !InventoryActions.ownsKey(key)) {
+                    WorldStyle.Effect effect=WorldStyle.Effect.find(ModConfig.BIND_NAMES[i]);
+                    if(ModConfig.BIND_NAMES[i].equals("TrollingStaff")) com.fastmod.module.TrollingStaff.toggle(client);
+                    else if(ModConfig.BIND_NAMES[i].equals("Safe")) ModConfig.safeEnabled=!ModConfig.safeEnabled;
+                    else if(effect!=null)WorldStyle.toggle(effect);
+                    else if(toggleCombatBinding(ModConfig.BIND_NAMES[i])) {}
+
+                    else switch (i) {
                         case 0 -> ModConfig.fastUseEnabled = !ModConfig.fastUseEnabled;
                         case 1 -> ModConfig.fastBreakEnabled = !ModConfig.fastBreakEnabled;
                         case 2 -> ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
@@ -225,7 +255,7 @@ public class FastModClient implements ClientModInitializer {
                         case 4 -> ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
                         case 5 -> ModConfig.aimAssistEnabled = !ModConfig.aimAssistEnabled;
                         case 6 -> ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
-                        case 7 -> ModConfig.toggleSaturation();
+                        case 7 -> { ModConfig.setSaturationPreset(ModConfig.saturation >= 3 ? 1 : ModConfig.saturation + 1); }
                         case 8 -> ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
                         case 9 -> ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
                         case 10 -> ModConfig.jumpCirclesEnabled = !ModConfig.jumpCirclesEnabled;
@@ -236,15 +266,17 @@ public class FastModClient implements ClientModInitializer {
                         case 16 -> ModConfig.blockEspEnabled = !ModConfig.blockEspEnabled;
                         case 17 -> ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
                         case 18 -> ModConfig.staffListEnabled = !ModConfig.staffListEnabled;
-                        case 19 -> ModConfig.triggerBotEnabled = !ModConfig.triggerBotEnabled;
-                        case 20 -> ModConfig.autoTotemEnabled = !ModConfig.autoTotemEnabled;
-                        case 21 -> ModConfig.autoPotionEnabled = !ModConfig.autoPotionEnabled;
-                        case 22 -> ModConfig.autoMaceEnabled = !ModConfig.autoMaceEnabled;
-                        case 23 -> ModConfig.noFriendDamageEnabled = !ModConfig.noFriendDamageEnabled;
-                        default -> CombatExtras.toggleBind(i);
+                        default -> {
+                            if(i>=19 && i<19+Studio.enabled.length){
+                                Studio.enabled[i-19]=!Studio.enabled[i-19];
+
+                            }
+                        }
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
+                    if(Studio.persistent(i)) Studio.save();
+                    Studio.notifyUser(ModConfig.BIND_NAMES[i]);
                 }
                 bindPressed[i] = pressed;
             }
@@ -269,34 +301,89 @@ public class FastModClient implements ClientModInitializer {
                 }
             }
 
-            AutoParkour.tick(client);
-            ElytraFly.tick(client);
-            if (CombatModules.tick(client) || CombatExtras.tick(client)) {
-                ModConfig.currentTarget = null;
+            if(com.fastmod.module.Safe.tick(client)) {
+                AutoParkour.release(client);
+                com.fastmod.module.PracticeAim.reset();
+                ModConfig.currentTarget=null;
+                resetDelay();
                 return;
             }
-            if (!ModConfig.killAuraEnabled) com.fastmod.module.PracticeAim.tick(client);
+            if(com.fastmod.module.TrollingStaff.enabled()) {
+                AutoParkour.release(client);
+                com.fastmod.module.PracticeAim.reset();
+                ModConfig.currentTarget=null;
+                resetDelay();
+                com.fastmod.module.TrollingStaff.tick(client);
+                return;
+            }
+            AutoParkour.tick(client);
+            ElytraFly.tick(client);
+            if(com.fastmod.module.CombatModules.tick(client) || com.fastmod.module.CombatExtras.tick(client)) {
+                ModConfig.currentTarget=null; resetDelay(); return;
+            }
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
             } else {
                 ModConfig.currentTarget = null;
+                resetDelay();
             }
-
+            com.fastmod.module.PracticeAim.tick(client);
 
         });
+    }
+
+    private static boolean toggleCombatBinding(String name) {
+        switch(name) {
+            case "TriggerBot" -> ModConfig.triggerBotEnabled=!ModConfig.triggerBotEnabled;
+            case "AutoTotem" -> ModConfig.autoTotemEnabled=!ModConfig.autoTotemEnabled;
+            case "AutoPotion" -> ModConfig.autoPotionEnabled=!ModConfig.autoPotionEnabled;
+            case "AutoMace" -> ModConfig.autoMaceEnabled=!ModConfig.autoMaceEnabled;
+            case "NoFriendDamage" -> ModConfig.noFriendDamageEnabled=!ModConfig.noFriendDamageEnabled;
+            default -> { return com.fastmod.module.CombatExtras.toggleBind(name); }
+        }
+        return true;
+    }
+
+    public static void clearSecondary(MinecraftClient client) {
+        ModConfig.resetCombatSettings();
+        com.fastmod.module.CombatModules.reset();
+        com.fastmod.module.ServerTps.reset();
+        com.fastmod.module.TrollingStaff.reset(client);
+        ModConfig.killAuraEnabled=ModConfig.autoParkourEnabled=ModConfig.elytraFlyEnabled=ModConfig.aimAssistEnabled=ModConfig.safeEnabled=false;
+        ModConfig.silentEnabled=ModConfig.visualsEnabled=ModConfig.targetEspEnabled=false;
+        ModConfig.discordRpcEnabled=ModConfig.espEnabled=ModConfig.blockEspEnabled=ModConfig.fullBrightEnabled=ModConfig.staffListEnabled=false;
+        ModConfig.espBlocks.clear(); ModConfig.espPlayers=ModConfig.espMobs=true; ModConfig.blockEspRadius=16;
+        ModConfig.killAuraFov=180; ModConfig.killAuraRange=3.8; ModConfig.noiseLevel=1;
+        ModConfig.pvpMode=ModConfig.PvpMode.UNIVERSAL; ModConfig.targetFilter=ModConfig.TargetFilter.ALL;
+        ModConfig.targetHoldSeconds=ModConfig.aimHoldSeconds=5;
+        ModConfig.parkourSmart=ModConfig.parkourSprint=ModConfig.parkourFallProtection=ModConfig.parkourWait=ModConfig.parkourExcludePrevious=ModConfig.parkourHighlight=true;
+        ModConfig.parkourRadius=12; ModConfig.parkourDistance=5; ModConfig.parkourDrop=1; ModConfig.parkourRise=1.5; ModConfig.parkourRotation=180;
+        ModConfig.elytraMode=ModConfig.ElytraMode.Boost; ModConfig.elytraBoost=10;
+        ModConfig.aimMode=ModConfig.AimMode.AdvancedSmooth; ModConfig.aimPriority=ModConfig.AimPriority.Angle;
+        ModConfig.aimRange=4; ModConfig.aimFov=60; ModConfig.aimSpeed=5;
+        ModConfig.aimHostile=ModConfig.aimPlayers=true; ModConfig.aimPassive=ModConfig.aimLastHitOnly=false;
+        ModConfig.currentTarget=ModConfig.lockedTarget=null; ModConfig.lockExpireTime=0;
+        for(int i=0;i<ModConfig.BIND_NAMES.length;i++)
+            if(!Studio.persistent(i)) ModConfig.setBind(i,GLFW.GLFW_KEY_UNKNOWN);
+        Studio.sessionReset();
+        AutoParkour.release(client);
+        com.fastmod.module.PracticeAim.reset();
+        com.fastmod.module.StaffList.reset();
+        com.fastmod.render.BlockEspCache.reset();
+        DiscordRpcManager.stop();
+        if(instance!=null){instance.resetDelay();java.util.Arrays.fill(instance.bindPressed,false);}
+        ModConfig.saveShortcuts();
+        Studio.notifyUser("Secondary menu cleared");
     }
 
     private void handleKillAura(MinecraftClient client) {
         LivingEntity target = findTarget(client);
         if (target != ModConfig.currentTarget) resetDelay();
         ModConfig.currentTarget = target;
-        if (target == null) { extraDelayTicks = 0; currentExtraDelay = -1; return; }
-        if (client.isInSingleplayer() && !(target instanceof PlayerEntity) && !client.player.canSee(target)) { resetDelay(); return; }
-
-        if (!com.fastmod.module.ServerTps.ready(client.player)) return;
-        if (Float.compare(client.player.getAttackCooldownProgress(0.5F), 1.0F) == -1) {
-            extraDelayTicks = 0;
-            currentExtraDelay = -1;
+        // Use the same entity the vanilla camera actually intersects.
+        if (target == null || !(client.crosshairTarget instanceof EntityHitResult hit)
+                || hit.getEntity() != target || !com.fastmod.module.ServerTps.ready(client.player) || client.player.getAttackCooldownProgress(0.0F) < 1.0F) {
+            resetDelay();
             return;
         }
         if (currentExtraDelay < 0) {
@@ -320,8 +407,10 @@ public class FastModClient implements ClientModInitializer {
                 && !client.player.isTouchingWater();
 
         if (ModConfig.pvpMode == ModConfig.PvpMode.CRITS_ONLY && !canCrit) return;
-        if (ModConfig.pvpMode == ModConfig.PvpMode.UNIVERSAL && !client.player.isOnGround() && !canCrit
-                && !(client.isInSingleplayer() && !(target instanceof PlayerEntity))) return;
+        var eye = client.player.getEyePos();
+        double range = Math.min(ModConfig.killAuraRange, client.player.getEntityInteractionRange());
+        var box = target.getBoundingBox();
+        if (!box.contains(eye) && box.raycast(eye, eye.add(client.player.getRotationVec(1f).multiply(range))).isEmpty()) return;
 
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
@@ -339,38 +428,29 @@ public class FastModClient implements ClientModInitializer {
     }
 
     private LivingEntity findTarget(MinecraftClient client) {
-        if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
-            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive() && !CombatExtras.excluded(ModConfig.lockedTarget)) {
-                double dist = client.isInSingleplayer() && !(ModConfig.lockedTarget instanceof PlayerEntity)
-                    ? Math.sqrt(ModConfig.lockedTarget.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
-                    : client.player.distanceTo(ModConfig.lockedTarget);
-                if (Double.compare(dist, ModConfig.killAuraRange) != 1 && (ModConfig.silentEnabled || isWithinFov(client, ModConfig.lockedTarget, ModConfig.killAuraFov))) {
-                    return ModConfig.lockedTarget;
-                }
-            }
-            return null;
-        }
-
-        LivingEntity closest = null;
-        double closestDist = ModConfig.killAuraRange;
-
+        var player = client.player;
+        if (!player.isAlive() || player.isSpectator() || player.isUsingItem() || client.isPaused()
+                || !client.isWindowFocused() || client.getCameraEntity() != player) return null;
+        double reach = Math.min(ModConfig.killAuraRange, player.getEntityInteractionRange());
+        var eye = player.getEyePos();
+        Entity pointed = client.crosshairTarget instanceof EntityHitResult hit ? hit.getEntity() : null;
+        LivingEntity best = null;
+        double bestScore = Double.POSITIVE_INFINITY;
         for (Entity entity : client.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (living == client.player || !living.isAlive() || CombatExtras.excluded(living)) continue;
-            if (!matchesFilter(living)) continue;
-            if (client.isInSingleplayer() && !(living instanceof PlayerEntity) && !client.player.canSee(living)) continue;
-
-            double dist = client.isInSingleplayer() && !(living instanceof PlayerEntity)
-                    ? Math.sqrt(living.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
-                    : client.player.distanceTo(living);
-            if (Double.compare(dist, closestDist) == 1) continue;
-
-            if (ModConfig.silentEnabled || isWithinFov(client, living, ModConfig.killAuraFov)) {
-                closest = living;
-                closestDist = dist;
+            if (!(entity instanceof LivingEntity living) || living == player || !living.isAlive()
+                    || living.isRemoved() || living.isSpectator() || !living.canHit() || com.fastmod.module.CombatExtras.excluded(living) || !matchesFilter(living)) continue;
+            if (ModConfig.silentEnabled && living != pointed) continue;
+            double distance = living.getBoundingBox().squaredMagnitude(eye);
+            if (distance > reach * reach || !isWithinFov(client, living, ModConfig.killAuraFov)
+                    || !player.canSee(living)) continue;
+            if (living == pointed) return living;
+            double score = living == ModConfig.currentTarget ? distance * 0.9 : distance;
+            if (score < bestScore) {
+                best = living;
+                bestScore = score;
             }
         }
-        return closest;
+        return best;
     }
 
     private boolean matchesFilter(LivingEntity entity) {
@@ -395,3 +475,4 @@ public class FastModClient implements ClientModInitializer {
         return Float.compare(angleDiff, fov / 2.0f) != 1;
     }
 }
+

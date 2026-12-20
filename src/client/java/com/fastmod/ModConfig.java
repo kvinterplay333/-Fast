@@ -1,5 +1,7 @@
 package com.fastmod;
 
+import com.fastmod.render.WorldStyle;
+
 import net.minecraft.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
 
@@ -35,43 +37,70 @@ public class ModConfig {
             java.nio.file.Files.createDirectories(CONFIG.getParent());
             var temp = CONFIG.resolveSibling("fastmod.json.tmp");
             java.nio.file.Files.writeString(temp, GSON.toJson(json));
-            try {
-                java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-                java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            }
+            java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) { LOGGER.warn("Cannot save FastMod config", e); }
     }
 
     // --- Основное меню ---
+    private static final java.nio.file.Path SHORTCUTS = CONFIG.resolveSibling("fast-shortcuts.properties");
+
+    public static void saveShortcuts() {
+        var data = new java.util.Properties();
+        for (int i=0;i<BIND_NAMES.length;i++)
+            if (!com.fastmod.gui.Studio.persistent(i) && !BIND_NAMES[i].equals("TrollingStaff"))
+                data.setProperty("key."+BIND_NAMES[i], Integer.toString(getBind(i)));
+        macros.forEach((key,command)->data.setProperty("macro."+key,command));
+        try {
+            java.nio.file.Files.createDirectories(SHORTCUTS.getParent());
+            var temp = SHORTCUTS.resolveSibling("fast-shortcuts.properties.tmp");
+            try (var writer=java.nio.file.Files.newBufferedWriter(temp)) {
+                data.store(writer,"FAST local shortcuts");
+            }
+            java.nio.file.Files.move(temp,SHORTCUTS,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) { LOGGER.warn("Cannot save shortcuts",e); }
+    }
+
+    public static void loadShortcuts() {
+        if (!java.nio.file.Files.isRegularFile(SHORTCUTS)) return;
+        var data = new java.util.Properties();
+        try (var reader=java.nio.file.Files.newBufferedReader(SHORTCUTS)) {
+            data.load(reader);
+        } catch (java.io.IOException | IllegalArgumentException e) { LOGGER.warn("Cannot read shortcuts",e); return; }
+        macros.clear();
+        for (int i=0;i<BIND_NAMES.length;i++) {
+            if (com.fastmod.gui.Studio.persistent(i) || BIND_NAMES[i].equals("TrollingStaff")) continue;
+            try {
+                int key=Integer.parseInt(data.getProperty("key."+BIND_NAMES[i],"-1"));
+                if (key==-1 || key>=32 && key<=GLFW.GLFW_KEY_LAST) setBind(i,key);
+            } catch (NumberFormatException ignored) {}
+        }
+        for (String name:data.stringPropertyNames()) if(name.startsWith("macro.")) {
+            try {
+                int key=Integer.parseInt(name.substring(6));
+                String command=data.getProperty(name);
+                if(key>=32 && key<=GLFW.GLFW_KEY_LAST && !command.isBlank()) macros.put(key,command);
+            } catch (NumberFormatException ignored) {}
+        }
+    }
+
     public static java.util.Map<Integer, String> macros = new java.util.HashMap<>();
     public static boolean discordRpcEnabled = false;
     public static int saturation = 1;
-    // Preserve the original four presets; fine adjustment is a separate second-menu override.
+    // Secondary override only: original presets and Studio profiles remain separate.
     public static int saturationFine = -1;
-    private static int lastSaturationPercent = 200;
-    public static int saturationPercent() {
-        return saturationFine >= 0 ? saturationFine : switch(saturation) {
-            case 0 -> 0; case 2 -> 200; case 3 -> 1000; default -> 100;
-        };
+    public static int saturationFineLevel = 200;
+    public static void setSaturationPreset(int preset) { saturation=preset; saturationFine=-1; }
+    public static void setSaturationFine(int percent) {
+        saturationFineLevel=Math.clamp(Math.round(percent/10f)*10,0,300);
+        saturationFine=saturationFineLevel;
     }
-    public static void setSaturationPreset(int preset) {
-        saturation = preset; saturationFine = -1;
+    public static void toggleSaturationFine() {
+        saturationFine=saturationFine<0?saturationFineLevel:-1;
     }
-    public static void setSaturationPercent(int percent) {
-        saturationFine = Math.clamp(Math.round(percent / 10f) * 10, 0, 300);
-        saturation = saturationFine == 0 ? 0 : saturationFine <= 100 ? 1 : 2;
-    }
-    public static void toggleSaturation() {
-        if (saturationPercent() == 100) {
-            if(lastSaturationPercent==1000) setSaturationPreset(3); else setSaturationPercent(lastSaturationPercent);
-        } else { lastSaturationPercent=saturationPercent(); setSaturationPreset(1); }
-    }
+
     public static boolean ldacEnabled = false;
     public static int ldacDistance = 128;
     public static boolean jumpCirclesEnabled = false, attackEffectsEnabled = false, zoomEnabled = false;
-    public static boolean infoHudEnabled = false, targetHudEnabled = false;
     public static int attackEffectMode = 0, zoomFov = 70;
     public static int zoomSmooth = 8, zoomStep = 18;
     public static boolean aimAssistEnabled = false;
@@ -81,7 +110,7 @@ public class ModConfig {
     public static boolean aimPrediction = true, aimStopOnTarget = true, aimThroughWalls;
     public static boolean aimFriends;
     public static boolean aimUnarmored = true, aimInvisible = true, aimInvisibleUnarmored = true;
-    public static boolean aimHostile = true, aimPassive = false, aimPlayers = false, aimLastHitOnly = false;
+    public static boolean aimHostile = true, aimPassive = false, aimPlayers = true, aimLastHitOnly = false;
     public enum AimMode { FreeAim, LegitAim, Instant360, AdvancedSmooth;
         public AimMode next() { return values()[(ordinal()+1)%values().length]; }
     }
@@ -103,6 +132,7 @@ public class ModConfig {
     public static boolean fastBreakEnabled = false;
     public static int fastBreakDelay = 0; // 0 - 100
 
+    // --- Скрытое меню (3x PageDown) ---
     // --- Combat (session-only, second menu) ---
     public static boolean triggerBotEnabled, autoTotemEnabled, autoPotionEnabled, autoMaceEnabled, noFriendDamageEnabled;
     public static boolean triggerPlayers = true, triggerMobs = true, triggerWeaponOnly = true, triggerCritOnly;
@@ -111,7 +141,6 @@ public class ModConfig {
     public static int triggerDelayTicks = 1, totemHealth = 8, potionHealth = 10, maceMinFall = 3;
     public static boolean totemHotbarOnly, potionCombatOnly = true;
     public static final java.util.Set<String> combatFriends = new java.util.TreeSet<>();
-    // --- Скрытое меню (3x PageDown) ---
     public static boolean killAuraEnabled = false;
     public static int killAuraFov = 180; // 1 - 360 градусов
     public static double killAuraRange = 3.8;
@@ -120,6 +149,7 @@ public class ModConfig {
     public static boolean visualsEnabled = false;
     public static boolean targetEspEnabled = false;
     public static boolean autoParkourEnabled = false;
+    public static boolean safeEnabled = false;
     public static boolean parkourSmart = true;
     public static boolean parkourSprint = true;
     public static boolean parkourFallProtection = true;
@@ -138,17 +168,18 @@ public class ModConfig {
     public static ElytraMode elytraMode = ElytraMode.Boost;
     public static int elytraBoost = 10; // 1 - 50
 
-    // All non-persistent module bindings start unassigned.
+    // Studio restores the saved bindings after world reset.
     public static int killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int fastUseKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int fastBreakKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    private static final String[] BASE_BIND_NAMES = {"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "TriggerBot", "AutoTotem", "AutoPotion", "AutoMace", "NoFriendDamage"};
+    private static final String[] ORIGINAL_BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff", "Safe"});
     public static final String[] BIND_NAMES = java.util.stream.Stream.concat(
-        java.util.Arrays.stream(BASE_BIND_NAMES),
-        java.util.Arrays.stream(com.fastmod.module.CombatExtras.bindingNames())).toArray(String[]::new);
+        java.util.Arrays.stream(ORIGINAL_BIND_NAMES),
+        java.util.stream.Stream.concat(java.util.stream.Stream.of("TriggerBot","AutoTotem","AutoPotion","AutoMace","NoFriendDamage"),
+            java.util.Arrays.stream(com.fastmod.module.CombatExtras.bindingNames()))).toArray(String[]::new);
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
@@ -174,20 +205,24 @@ public class ModConfig {
         }
     }
 
-    public static void resetWorldSettings() {
-        triggerBotEnabled = autoTotemEnabled = autoPotionEnabled = autoMaceEnabled = noFriendDamageEnabled = false;
-        triggerPlayers = triggerMobs = triggerWeaponOnly = potionCombatOnly = true;
-        triggerCritOnly = totemHotbarOnly = triggerReleaseShield = triggerTrack = false;
-        triggerFriends=false; triggerEatBlock=true;
-        triggerUnarmored = triggerInvisible = triggerInvisibleUnarmored = triggerSmartCrit = true;
-        triggerDelayTicks = 1; totemHealth = 8; potionHealth = 10; maceMinFall = 3;
+    public static void resetCombatSettings() {
+        triggerBotEnabled=autoTotemEnabled=autoPotionEnabled=autoMaceEnabled=noFriendDamageEnabled=false;
+        triggerPlayers=triggerMobs=triggerWeaponOnly=potionCombatOnly=true;
+        triggerCritOnly=totemHotbarOnly=triggerFriends=triggerReleaseShield=triggerTrack=false;
+        triggerEatBlock=triggerUnarmored=triggerInvisible=triggerInvisibleUnarmored=triggerSmartCrit=true;
+        triggerDelayTicks=1; totemHealth=8; potionHealth=10; maceMinFall=3;
+        aimFriends=aimThroughWalls=false;
+        aimPrediction=aimStopOnTarget=aimUnarmored=aimInvisible=aimInvisibleUnarmored=true;
         combatFriends.clear();
+        saturationFine=-1; saturationFineLevel=200;
         com.fastmod.module.CombatExtras.reset();
-        killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = false;
+    }
+    public static void resetWorldSettings() {
+        resetCombatSettings();
+        killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = safeEnabled = false;
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
-        infoHudEnabled = targetHudEnabled = false;
-        setSaturationPreset(1); lastSaturationPercent=200;
+        saturation = 1;
         espEnabled = blockEspEnabled = fullBrightEnabled = staffListEnabled = false;
         espPlayers = espMobs = true; espBlocks.clear(); blockEspRadius = 16;
         visualHue = 270; visualAlpha = 75; visualSize = 100; visualSpeed = 100; visualGlow = 70;
@@ -198,9 +233,7 @@ public class ModConfig {
         parkourRadius = 12; parkourDistance = 5; parkourDrop = 1; parkourRise = 1.5; parkourRotation = 180;
         elytraMode = ElytraMode.Boost; elytraBoost = 10;
         aimRange = 4; aimFov = 60; aimSpeed = 5; targetHoldSeconds = 5;
-        aimHoldSeconds = 5; aimHostile = true; aimPassive = aimPlayers = aimLastHitOnly = false;
-        aimFriends=false;
-        aimPrediction = aimStopOnTarget = aimUnarmored = aimInvisible = aimInvisibleUnarmored = true; aimThroughWalls = false;
+        aimHoldSeconds = 5; aimHostile = true; aimPlayers = true; aimPassive = aimLastHitOnly = false;
         aimMode = AimMode.AdvancedSmooth; aimPriority = AimPriority.Angle;
         attackEffectMode = 0; zoomFov = 70; zoomSmooth = 8; zoomStep = 18;
         for(int i=2;i<BIND_NAMES.length;i++) setBind(i, GLFW.GLFW_KEY_UNKNOWN);
@@ -247,3 +280,4 @@ public class ModConfig {
         }
     }
 }
+

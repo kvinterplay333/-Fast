@@ -1,5 +1,6 @@
 package com.fastmod.mixin;
 import com.fastmod.ModConfig;
+import com.fastmod.render.WorldStyle;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Identifier;
@@ -20,14 +21,18 @@ public abstract class GameRendererSaturationMixin {
     @Inject(method="render", at=@At("HEAD"))
     private void fastmod$saturation(CallbackInfo ci) {
         boolean own=postProcessorId!=null && postProcessorId.getNamespace().equals("fastmod") && postProcessorId.getPath().startsWith("saturation_");
-        int percent=ModConfig.saturationPercent();
-        if (MinecraftClient.getInstance().world==null || percent==100) {
+        int level=ModConfig.saturation;
+        int fine=ModConfig.saturationFine;
+        boolean bloom=WorldStyle.on(WorldStyle.Effect.BLOOM)&&WorldStyle.intensity>0;
+        if (MinecraftClient.getInstance().world==null || ((fine>=0?fine==100:level==1) && !bloom)) {
             if(own) postProcessorId=null;
             return;
         }
         if(postProcessorId==null || own) {
-            postProcessorId=Identifier.of("fastmod",percent==1000?"saturation_3":"saturation_fine_"+percent);
+            String path=(fine<0?"saturation_"+level:fine==100?"saturation_1":"saturation_fine_"+fine)+(bloom?"_bloom":"");
+            if(!own||!path.equals(postProcessorId.getPath()))postProcessorId=Identifier.of("fastmod",path);
             postProcessorEnabled=true;
         }
     }
 }
+

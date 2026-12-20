@@ -16,3 +16,4 @@ public abstract class MouseZoomMixin {
         if(window==mc.getWindow().getHandle() && (ScrollZoom.scroll(mc,vertical) || com.fastmod.module.CombatExtras.scrollAura(mc,vertical))) ci.cancel();
     }
 }
+
