@@ -1,6 +1,9 @@
 package com.fastmod.gui;
 
 import com.fastmod.ModConfig;
+import com.fastmod.render.HudStyle;
+import com.fastmod.render.VisualMath;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -18,6 +21,10 @@ public class FastModScreen extends Screen {
     private boolean visualsTab;
     private int visualPage;
     private int staffPage;
+    private static final int VISUAL_PAGES = 3;
+    private int sliderOrdinal, draggingSlider = -1;
+    private boolean sliderPress;
+    private boolean hadFocus = true;
     private final long openedAt = System.nanoTime();
     private static final int ACCENT = 0xFFA879F3;
 
@@ -33,78 +40,94 @@ public class FastModScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
+        // Keep the entire panel accessible at small resolutions / high GUI scales.
+        float scale = VisualMath.fitScale(width, height, 260, 340);
+        if (scale <= 0) return;
+        int layoutWidth = Math.round(width / scale), layoutHeight = Math.round(height / scale);
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        try {
+            matrices.scale(scale, scale);
+            renderPanels(context, (int) (mouseX / scale), (int) (mouseY / scale),
+                layoutWidth, layoutHeight);
+        } finally {
+            matrices.popMatrix();
+        }
+    }
 
+    private void renderPanels(DrawContext context, int mouseX, int mouseY,
+                              int layoutWidth, int layoutHeight) {
         long window = this.client.getWindow().getHandle();
+        boolean focused = client.isWindowFocused();
 
         // Проверка 3 нажатий PageDown для открытия скрытого меню
         boolean isPageDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_PAGE_DOWN) == GLFW.GLFW_PRESS;
-        if (isPageDown && !wasPageDownPressed) {
+        if (focused && waitingForBind < 0 && isPageDown && !wasPageDownPressed) {
             pageDownCount++;
             if (pageDownCount >= 3) {
                 secretUnlocked = !secretUnlocked;
                 pageDownCount = 0;
                 page = 0;
-                waitingForBind = -1;
+                waitingForBind = draggingSlider = -1;
             }
         }
         wasPageDownPressed = isPageDown;
 
-        // Ожидание нажатия клавиши для бинда KillAura
-        if (waitingForBind >= 0) {
-            for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
-                if (GLFW.glfwGetKeyName(key, 0) == null && key < GLFW.GLFW_KEY_ESCAPE) continue;
-                if (key == GLFW.GLFW_KEY_RIGHT_ALT || key == GLFW.GLFW_KEY_PAGE_DOWN) continue;
-                if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS) {
-                    if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
-                        setBind(waitingForBind, GLFW.GLFW_KEY_UNKNOWN);
-                    } else {
-                        setBind(waitingForBind, key);
-                    }
-                    if(waitingForBind<2) ModConfig.save();
-                    waitingForBind = -1;
-                    break;
-                }
-            }
-        }
-
         boolean isMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        boolean justClicked = isMouseDown && !wasMouseDown;
+        boolean justClicked = isMouseDown && !wasMouseDown && focused && hadFocus;
+        hadFocus = focused;
+        if (!focused) isMouseDown = false;
+        sliderOrdinal = 0;
+        if (!isMouseDown) draggingSlider = -1;
 
-        int panelW = Math.min(238, Math.max(100, this.width - 20));
-        int mainH = visualsTab ? (visualPage == 0 ? (secretUnlocked ? 162 : 150) : 122) : 268;
+        int panelW = Math.min(238, layoutWidth - 20);
+        int mainH = visualsTab ? 190 : 268;
         int secretH = 278;
-        boolean compact = this.width < panelW * 2 + 30;
+        boolean compact = layoutWidth < panelW * 2 + 30;
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
-        if (secretUnlocked && !visualsTab && waitingForBind < 0) {
-            if (left && !wasLeft) page = (page + 9) % 10;
-            if (right && !wasRight) page = (page + 1) % 10;
+        if (focused && secretUnlocked && !visualsTab && waitingForBind < 0) {
+            if (left && !wasLeft) { page = (page + 9) % 10; draggingSlider = -1; }
+            if (right && !wasRight) { page = (page + 1) % 10; draggingSlider = -1; }
         }
         wasLeft = left; wasRight = right;
 
         boolean sideBySide = secretUnlocked && !compact && !visualsTab;
-        int mainX = sideBySide ? this.width / 2 - panelW - 8 : (this.width - panelW) / 2;
+        int mainX = sideBySide ? layoutWidth / 2 - panelW - 8 : (layoutWidth - panelW) / 2;
         int slide = (int) (10 * Math.pow(1.0 - Math.min(1.0, (System.nanoTime() - openedAt) / 220_000_000.0), 3));
-        int mainY = Math.max(32, (this.height - mainH) / 2) + slide;
+        int mainY = Math.max(32, (layoutHeight - mainH) / 2) + slide;
         int tabY = secretUnlocked && compact && !visualsTab ? 6 : mainY - 28;
         int half = (panelW - 4) / 2;
-        if (drawTab(context, mainX, tabY, half, "Main", !visualsTab, mouseX, mouseY, justClicked)) {
-            visualsTab = false;
-            waitingForBind = -1;
-        }
-        if (drawTab(context, mainX + half + 4, tabY, panelW-half-4, "Visuals", visualsTab, mouseX, mouseY, justClicked)) {
-            visualsTab = true;
-            waitingForBind = -1;
-        }
-        if (mouseY >= tabY && mouseY < tabY + 22) {
+        // Handle tab changes before computing the destination panel; don't forward the click.
+        if (justClicked && hit(mainX, tabY, panelW, 22, mouseX, mouseY)) {
+            boolean next = mouseX >= mainX + half + 4;
+            if (next != visualsTab) {
+                visualsTab = next;
+                waitingForBind = draggingSlider = -1;
+                mainH = visualsTab ? 190 : 268;
+                sideBySide = secretUnlocked && !compact && !visualsTab;
+                mainX = sideBySide ? layoutWidth / 2 - panelW - 8 : (layoutWidth - panelW) / 2;
+                mainY = Math.max(32, (layoutHeight - mainH) / 2) + slide;
+                tabY = secretUnlocked && compact && !visualsTab ? 6 : mainY - 28;
+            }
             justClicked = false;
-            isMouseDown = false;
         }
+        drawTab(context, mainX, tabY, half, "Main", !visualsTab, mouseX, mouseY, false);
+        drawTab(context, mainX + half + 4, tabY, panelW-half-4, "Visuals", visualsTab, mouseX, mouseY, false);
+        sliderPress = justClicked;
 
         if (visualsTab) {
-            drawGlassPanel(context, mainX, mainY, panelW, mainH, "Visuals  "+(visualPage+1)+"/2");
-            if(drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
-            if(drawButton(context,mainX+panelW-28,mainY+6,20,16,">",mouseX,mouseY,justClicked)) visualPage=1-visualPage;
+            if(justClicked && hit(mainX+8,mainY+6,20,16,mouseX,mouseY)) {
+                visualPage = (visualPage + VISUAL_PAGES - 1) % VISUAL_PAGES;
+                draggingSlider = -1; sliderPress = justClicked = false;
+            } else if(justClicked && hit(mainX+panelW-28,mainY+6,20,16,mouseX,mouseY)) {
+                visualPage = (visualPage + 1) % VISUAL_PAGES;
+                draggingSlider = -1; sliderPress = justClicked = false;
+            }
+            String[] titles = {"World", "Effects", "HUD"};
+            drawGlassPanel(context, mainX, mainY, panelW, mainH, titles[visualPage]+"  "+(visualPage+1)+"/"+VISUAL_PAGES);
+            drawButton(context,mainX+8,mainY+6,20,16,"<",mouseX,mouseY,false);
+            drawButton(context,mainX+panelW-28,mainY+6,20,16,">",mouseX,mouseY,false);
             int y = mainY+32;
             if(visualPage==0) {
                 if(drawToggle(context,mainX+12,y,panelW-24,24,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled=!ModConfig.chinaHatEnabled;
@@ -123,8 +146,17 @@ public class FastModScreen extends Screen {
                 y+=26;
                 String[] effects={"Plasma","Sparks","Wave","Slash"};
                 if(drawButton(context,mainX+12,y,panelW-24,20,"Effect: "+effects[ModConfig.attackEffectMode],mouseX,mouseY,justClicked)) ModConfig.attackEffectMode=(ModConfig.attackEffectMode+1)%4;
-
-
+            } else {
+                if(drawToggle(context, mainX+12, y, panelW-24, 24, "Info HUD", ModConfig.infoHudEnabled, mouseX, mouseY, justClicked))
+                    ModConfig.infoHudEnabled = !ModConfig.infoHudEnabled;
+                y += 34;
+                context.drawTextWithShadow(textRenderer, Text.literal("FPS  /  Ping  /  XYZ"), mainX+18, y-5, 0xFFCFC5DF);
+                y += 18;
+                if(drawToggle(context, mainX+12, y, panelW-24, 24, "Target HUD", ModConfig.targetHudEnabled, mouseX, mouseY, justClicked))
+                    ModConfig.targetHudEnabled = !ModConfig.targetHudEnabled;
+                y += 33;
+                context.drawTextWithShadow(textRenderer, Text.literal("Aim at a living entity"), mainX+18, y-3, 0xFFCFC5DF);
+                context.drawTextWithShadow(textRenderer, Text.literal("to see its health."), mainX+18, y+9, 0xFFCFC5DF);
             }
         } else if (!secretUnlocked || !compact) {
             drawGlassPanel(context, mainX, mainY, panelW, mainH, "Main");
@@ -157,11 +189,11 @@ public class FastModScreen extends Screen {
         }
 
         if (secretUnlocked && !visualsTab) {
-            int secX = compact ? (this.width-panelW)/2 : this.width/2+8;
-            int secY = Math.max(compact ? 32 : 4, (this.height-secretH)/2);
+            int secX = compact ? (layoutWidth-panelW)/2 : layoutWidth/2+8;
+            int secY = Math.max(compact ? 32 : 4, (layoutHeight-secretH)/2);
             drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/10");
-            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) page=(page+9)%10;
-            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) page=(page+1)%10;
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) { page=(page+9)%10; draggingSlider=-1; sliderPress=false; }
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) { page=(page+1)%10; draggingSlider=-1; sliderPress=false; }
 
             int sy = secY + 28;
             if (page == 0) {
@@ -318,8 +350,20 @@ public class FastModScreen extends Screen {
         wasMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
     }
 
-    private void setBind(int index, int key) {
-        ModConfig.setBind(index,key);
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        if (waitingForBind < 0) return super.keyPressed(input);
+        int key = input.key();
+        if (key == GLFW.GLFW_KEY_RIGHT_ALT || key == GLFW.GLFW_KEY_PAGE_DOWN) return true;
+        if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE)
+            key = GLFW.GLFW_KEY_UNKNOWN;
+        if (key == GLFW.GLFW_KEY_UNKNOWN || (key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST)) {
+            int index = waitingForBind;
+            waitingForBind = -1;
+            ModConfig.setBind(index, key);
+            if (index < 2) ModConfig.save();
+        }
+        return true;
     }
 
     @Override
@@ -329,16 +373,7 @@ public class FastModScreen extends Screen {
     }
 
     private void rounded(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
-        if(w <= 0 || h <= 0) return;
-        r = Math.max(0, Math.min(r, Math.min(w,h)/2));
-        if(r == 0) { ctx.fill(x,y,x+w,y+h,color); return; }
-        ctx.fill(x,y+r,x+w,y+h-r,color);
-        for(int i=0;i<r;i++) {
-            double dy=r-i-.5;
-            int inset=(int)Math.ceil(r-Math.sqrt(Math.max(0,r*r-dy*dy))-.5);
-            ctx.fill(x+inset,y+i,x+w-inset,y+i+1,color);
-            ctx.fill(x+inset,y+h-i-1,x+w-inset,y+h-i,color);
-        }
+        HudStyle.rounded(ctx, x, y, w, h, r, color);
     }
 
     private boolean hit(int x,int y,int w,int h,int mx,int my) {
@@ -364,7 +399,7 @@ public class FastModScreen extends Screen {
     private boolean drawToggle(DrawContext ctx,int x,int y,int w,int h,String label,boolean enabled,int mx,int my,boolean clicked) {
         boolean hover=hit(x,y,w,h,mx,my);
         rounded(ctx,x,y,w,h,5,hover?0xFF383044:0xFF292532);
-        ctx.drawTextWithShadow(textRenderer,Text.literal(label),x+8,y+(h-8)/2,0xFFF1ECF7);
+        ctx.drawTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(label, Math.max(0, w-44))),x+8,y+(h-8)/2,0xFFF1ECF7);
         int tx=x+w-32, ty=y+(h-12)/2;
         rounded(ctx,tx,ty,24,12,6,enabled?ACCENT:0xFF56505F);
         rounded(ctx,tx+(enabled?13:3),ty+2,8,8,4,0xFFF8F5FF);
@@ -374,20 +409,22 @@ public class FastModScreen extends Screen {
     private boolean drawButton(DrawContext ctx,int x,int y,int w,int h,String text,int mx,int my,boolean clicked) {
         boolean hover=hit(x,y,w,h,mx,my);
         rounded(ctx,x,y,w,h,5,hover?0xFF443650:0xFF2E2939);
-        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(text),x+w/2,y+(h-8)/2,0xFFE9E2F3);
+        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(text, Math.max(0,w-10))),x+w/2,y+(h-8)/2,0xFFE9E2F3);
         return hover&&clicked;
     }
 
     private int drawSlider(DrawContext ctx,int x,int y,int w,int h,String label,String suffix,int min,int max,int value,int mx,int my,boolean mouseDown) {
         int result=Math.max(min,Math.min(max,value));
         int trackX=x+6, trackW=Math.max(1,w-12);
-        if(hit(x,y,w,h,mx,my)&&mouseDown) {
+        int slider = sliderOrdinal++;
+        if (sliderPress && hit(x,y,w,h,mx,my)) draggingSlider = slider;
+        if (mouseDown && draggingSlider == slider) {
             double ratio=Math.max(0.0,Math.min(1.0,(double)(mx-trackX)/trackW));
             result=min+(int)Math.round(ratio*(max-min));
         }
         rounded(ctx,x,y,w,h,5,0xFF25212D);
         String val=result+suffix;
-        ctx.drawTextWithShadow(textRenderer,Text.literal(label),x+6,y+2,0xFFCFC5DF);
+        ctx.drawTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(label, Math.max(0,w-16-textRenderer.getWidth(val)))),x+6,y+2,0xFFCFC5DF);
         ctx.drawTextWithShadow(textRenderer,Text.literal(val),x+w-6-textRenderer.getWidth(val),y+2,ACCENT);
         int ty=y+h-5, fill=(int)Math.round(trackW*(double)(result-min)/(max-min));
         rounded(ctx,trackX,ty,trackW,3,1,0xFF494151);
@@ -398,8 +435,7 @@ public class FastModScreen extends Screen {
 
     private String getKeyName(int key) {
         if (key == GLFW.GLFW_KEY_UNKNOWN) return "НЕТ";
-        String name = GLFW.glfwGetKeyName(key, 0);
-        return name != null ? name.toUpperCase() : "KEY_" + key;
+        return net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString();
     }
 
     @Override

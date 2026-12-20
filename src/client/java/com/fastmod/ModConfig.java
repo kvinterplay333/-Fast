@@ -35,7 +35,12 @@ public class ModConfig {
             java.nio.file.Files.createDirectories(CONFIG.getParent());
             var temp = CONFIG.resolveSibling("fastmod.json.tmp");
             java.nio.file.Files.writeString(temp, GSON.toJson(json));
-            java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            try {
+                java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                java.nio.file.Files.move(temp, CONFIG, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Exception e) { LOGGER.warn("Cannot save FastMod config", e); }
     }
 
@@ -46,6 +51,7 @@ public class ModConfig {
     public static boolean ldacEnabled = false;
     public static int ldacDistance = 128;
     public static boolean jumpCirclesEnabled = false, attackEffectsEnabled = false, zoomEnabled = false;
+    public static boolean infoHudEnabled = false, targetHudEnabled = false;
     public static int attackEffectMode = 0, zoomFov = 70;
     public static int zoomSmooth = 8, zoomStep = 18;
     public static boolean aimAssistEnabled = false;
@@ -138,6 +144,7 @@ public class ModConfig {
         killAuraEnabled = autoParkourEnabled = elytraFlyEnabled = aimAssistEnabled = false;
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
+        infoHudEnabled = targetHudEnabled = false;
         saturation = 1;
         espEnabled = blockEspEnabled = fullBrightEnabled = staffListEnabled = false;
         espPlayers = espMobs = true; espBlocks.clear(); blockEspRadius = 16;

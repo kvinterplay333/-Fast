@@ -1,9 +1,25 @@
-# Example Mod
+# Fast 2.0
 
-## Setup
+Клиентский мод под Minecraft 1.21.11 / Fabric / Java 21.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## Сборка
 
-## License
+```sh
+./gradlew build
+```
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+JAR находится в `build/libs/`. GitHub Actions также собирает проект при push.
+
+## Управление
+
+- Right Alt — меню Fast. В Visuals стрелки переключают World, Effects и HUD.
+- В HUD можно независимо включить информационную панель (FPS, ping, XYZ) и карточку здоровья существа под прицелом.
+- C — удерживаемый Zoom (если включён); колёсико регулирует приближение.
+- Page Down три раза в меню — дополнительные настройки.
+- Для бинда нажмите кнопку и нужную клавишу; Escape, Delete или Backspace очищает ожидающий бинд.
+- `.help` — локальные команды Fast.
+
+Большинство модулей, биндов и оформление сбрасываются при смене игрового сеанса.
+Между сеансами сохраняются только шесть полей FastPlace / FastBreak, как и в предыдущих версиях.
+
+Используйте модули только там, где это допускают правила сервера. Ldac требует установленного Distant Horizons.

@@ -16,6 +16,8 @@ public final class BlockPickerScreen extends Screen {
     private final List<ButtonWidget> rows=new ArrayList<>();
     private List<Identifier> all=List.of(), filtered=List.of();
     private int page, count;
+    private ButtonWidget previousButton, nextButton;
+    private String query = "";
     public BlockPickerScreen(Screen parent){super(Text.literal("BlockESP - select blocks"));this.parent=parent;}
     @Override protected void init(){
         rows.clear();
@@ -37,19 +39,23 @@ public final class BlockPickerScreen extends Screen {
             }).dimensions(x,50+i*22,w,20).build()));
         }
         int b=(w-8)/4;
-        addDrawableChild(ButtonWidget.builder(Text.literal("<"),q->{page=Math.max(0,page-1);refreshRows();}).dimensions(x,height-28,b,20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal(">"),q->{page=Math.min(Math.max(0,(filtered.size()-1)/count),page+1);refreshRows();}).dimensions(x+b+2,height-28,b,20).build());
+        previousButton=addDrawableChild(ButtonWidget.builder(Text.literal("<"),q->{page=Math.max(0,page-1);refreshRows();}).dimensions(x,height-28,b,20).build());
+        nextButton=addDrawableChild(ButtonWidget.builder(Text.literal(">"),q->{page=Math.min(Math.max(0,(filtered.size()-1)/count),page+1);refreshRows();}).dimensions(x+b+2,height-28,b,20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Clear"),q->{ModConfig.espBlocks.clear();refreshRows();}).dimensions(x+2*(b+2),height-28,b,20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"),q->close()).dimensions(x+3*(b+2),height-28,b,20).build());
-        search.setChangedListener(q->{page=0;filter(q);});
-        filter("");
+        search.setText(query);
+        search.setChangedListener(q->{query=q;page=0;filter(q);});
+        filter(query);
     }
     private void filter(String q){
         String needle=q.toLowerCase(Locale.ROOT).trim();
         filtered=all.stream().filter(id->id.toString().contains(needle)||Registries.BLOCK.get(id).getName().getString().toLowerCase(Locale.ROOT).contains(needle)).toList();
+        page=Math.clamp(page,0,Math.max(0,(filtered.size()-1)/count));
         refreshRows();
     }
     private void refreshRows(){
+        if(previousButton!=null) previousButton.active=page>0;
+        if(nextButton!=null) nextButton.active=(page+1)*count<filtered.size();
         for(int i=0;i<rows.size();i++){
             int n=page*count+i;ButtonWidget b=rows.get(i);
             b.visible=n<filtered.size();b.active=b.visible;

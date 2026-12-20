@@ -1,6 +1,10 @@
 package com.fastmod;
 
 import com.fastmod.gui.FastModScreen;
+import com.fastmod.render.FastHud;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.util.Identifier;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
@@ -77,7 +81,7 @@ public class FastModClient implements ClientModInitializer {
             macroPressed.add(key);
         }
         ModConfig.save();
-        feedback("Saved: " + value + " " + args.substring(split + 1));
+        feedback((action.equals(".macro") ? "Session macro: " : "Saved: ") + value + " " + args.substring(split + 1));
         return true;
     }
 
@@ -88,7 +92,7 @@ public class FastModClient implements ClientModInitializer {
             if (key < GLFW.GLFW_KEY_SPACE || key > GLFW.GLFW_KEY_LAST) continue;
             boolean down = GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
             if (!down) macroPressed.remove(key);
-            else if (macroPressed.add(key) && client.currentScreen == null && client.getNetworkHandler() != null)
+            else if (macroPressed.add(key) && client.currentScreen == null && client.isWindowFocused() && client.getNetworkHandler() != null)
                 client.getNetworkHandler().sendChatCommand(entry.getValue());
         }
     }
@@ -101,6 +105,7 @@ public class FastModClient implements ClientModInitializer {
         com.fastmod.module.StaffList.reset();
         com.fastmod.render.BlockEspCache.reset();
         com.fastmod.render.VisualEffects.reset();
+        FastHud.reset();
         com.fastmod.module.ScrollZoom.reset();
         com.fastmod.module.PracticeAim.reset();
         com.fastmod.module.Ldac.release();
@@ -115,6 +120,8 @@ public class FastModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModConfig.load();
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+                Identifier.of("fastmod", "hud"), FastHud::render);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(com.fastmod.render.NeonWorldRenderer::render);
         if (ModConfig.discordRpcEnabled) DiscordRpcManager.start();
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handleLocalCommand(message));
@@ -172,12 +179,12 @@ public class FastModClient implements ClientModInitializer {
             com.fastmod.render.BlockEspCache.tick(client);
             com.fastmod.module.StaffList.tick(client);
             com.fastmod.module.Ldac.tick(client);
-            if (client.currentScreen != null) {
+            if (client.currentScreen != null || !client.isWindowFocused()) {
                 for(int i=0;i<bindPressed.length;i++) {
                     int key=ModConfig.getBind(i);
                     bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
                 }
-                AutoParkour.tick(client);
+                AutoParkour.release(client);
                 ModConfig.currentTarget = null;
                 return;
             }

@@ -55,3 +55,20 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
+
+// No game launch or external test dependency: check the pure animation/layout math.
+def compileVisualMathTest = tasks.register('compileVisualMathTest', JavaCompile) {
+    source = files('src/client/java/com/fastmod/render/VisualMath.java', 'tests/VisualMathTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('visualMathTest/classes')
+}
+
+tasks.register('visualMathTest', JavaExec) {
+    dependsOn compileVisualMathTest
+    classpath = files(compileVisualMathTest.flatMap { it.destinationDirectory })
+    mainClass = 'VisualMathTest'
+}
+
+tasks.named('check') {
+    dependsOn 'visualMathTest'
+}
