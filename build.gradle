@@ -72,3 +72,30 @@ tasks.register('visualMathTest', JavaExec) {
 tasks.named('check') {
     dependsOn 'visualMathTest'
 }
+
+// Generate fixed-gain variants for the post-effect pipeline. No native injector needed.
+def saturationAssets = layout.buildDirectory.dir('generated/saturation')
+def saturationShader = file('src/main/resources/assets/fastmod/shaders/post/saturation_2.fsh')
+def saturationEffect = file('src/main/resources/assets/fastmod/post_effect/saturation_2.json')
+tasks.register('generateSaturationAssets') {
+    inputs.files(saturationShader, saturationEffect)
+    outputs.dir(saturationAssets)
+    doLast {
+        def root = saturationAssets.get().asFile
+        def shaders = new File(root, 'assets/fastmod/shaders/post')
+        def effects = new File(root, 'assets/fastmod/post_effect')
+        shaders.mkdirs()
+        effects.mkdirs()
+        (0..30).each { step ->
+            def percent = step * 10
+            if (percent != 100) {
+                def name = "saturation_fine_${percent}"
+                def gain = String.format(java.util.Locale.ROOT, '%.1f', percent / 100.0)
+                new File(shaders, name + '.fsh').text = saturationShader.text.replace('GAIN = 2.0', 'GAIN = ' + gain)
+                new File(effects, name + '.json').text = saturationEffect.text.replace('fastmod:post/saturation_2', 'fastmod:post/' + name)
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(saturationAssets)
+tasks.named('processResources') { dependsOn 'generateSaturationAssets' }

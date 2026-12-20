@@ -22,7 +22,7 @@ public class FastModScreen extends Screen {
     private int visualPage;
     private int staffPage;
     private static final int VISUAL_PAGES = 3;
-    private static final int SECONDARY_PAGES = 14;
+    private static final int SECONDARY_PAGES = 15;
     private int sliderOrdinal, draggingSlider = -1;
     private boolean sliderPress;
     private boolean hadFocus = true;
@@ -138,7 +138,8 @@ public class FastModScreen extends Screen {
             if(visualPage==0) {
                 if(drawToggle(context,mainX+12,y,panelW-24,24,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled=!ModConfig.chinaHatEnabled;
                 y+=30;
-                ModConfig.saturation=drawSlider(context,mainX+12,y,panelW-24,24,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
+                int preset=drawSlider(context,mainX+12,y,panelW-24,24,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
+                if(preset!=ModConfig.saturation) ModConfig.setSaturationPreset(preset);
                 if(secretUnlocked) {
                     y+=30;
                     if(drawToggle(context,mainX+12,y,panelW-24,24,"FOV Circle",ModConfig.visualsEnabled,mouseX,mouseY,justClicked)) ModConfig.visualsEnabled=!ModConfig.visualsEnabled;
@@ -209,6 +210,7 @@ public class FastModScreen extends Screen {
                 case 11 -> "Combat: Defense";
                 case 12 -> "Combat: Mace / Friends";
                 case 13 -> "Combat: Binds";
+                case 14 -> "Render: Saturation";
                 default -> "Main";
             };
             drawGlassPanel(context, secX, secY, panelW, secretH, section+"  "+(page+1)+"/"+SECONDARY_PAGES);
@@ -216,7 +218,18 @@ public class FastModScreen extends Screen {
             if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) { page=(page+1)%SECONDARY_PAGES; draggingSlider=-1; sliderPress=false; }
 
             int sy = secY + 28;
-            if (page == 0) {
+            if (page == 14) {
+                if(drawToggle(context,secX+12,sy,panelW-24,24,"Saturation",ModConfig.saturationPercent()!=100,mouseX,mouseY,justClicked))
+                    ModConfig.toggleSaturation();
+                sy+=32;
+                int value=Math.min(300,ModConfig.saturationPercent());
+                int next=drawSlider(context,secX+12,sy,panelW-24,24,"Intensity","%",0,300,value,mouseX,mouseY,isMouseDown);
+                if(next!=value) ModConfig.setSaturationPercent(next);
+                sy+=32;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Intensity: "+ModConfig.saturationPercent()+"%"),secX+panelW/2,sy,0xFFCFC5DF);
+                sy+=22;
+                if(drawButton(context,secX+12,sy,panelW-24,22,"Reset to 100%",mouseX,mouseY,justClicked)) ModConfig.setSaturationPreset(1);
+            } else if (page == 0) {
             if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "KillAura", ModConfig.killAuraEnabled, mouseX, mouseY, justClicked)) {
                 ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
             }

@@ -30,13 +30,15 @@ public final class CombatExtras {
         AUTO_EXPLOSION("AutoExplosion"), CRYSTAL_AURA("CrystalAura"), ANCHOR_AURA("AnchorAura"),
         WEB_TRAP("WebTrap"), TARGET_PEARL("TargetPearl"), TARGET_STRAFE("TargetStrafe"),
         ELYTRA_TARGET("ElytraTarget"), PROJECTILE_HELPER("ProjectileHelper"),
-        NATURAL_CRITICALS("CriticalAssist"), INTERRUPT_HEALING("InterruptHealing"), ARROW_SWAP("ArrowSwap");
+        NATURAL_CRITICALS("CriticalAssist"), INTERRUPT_HEALING("InterruptHealing"), ARROW_SWAP("ArrowSwap"), SYNC_TPS("SyncTps"), ITEM_RELEASE("ItemRelease"), ELYTRA_LOCK("ElytraLock"), HIT_BOX("HitBox"), VELOCITY("Velocity");
         public final String label;
         public boolean enabled;
         Module(String label) { this.label = label; }
     }
 
-    public static int swapItem, arrowItem, auraDestination;
+    public static int swapItem, arrowItem, auraDestination, auraSwapMode;
+    public static boolean hideBots, strafePress, antiAdaptive, antiOnlyCrystal;
+    public static int antiDamage, hitBoxMargin, itemReleaseTicks;
     public static boolean listedOnly, strafeJump, crystalPlace, crystalBreak, pearlHotbar, webOnlyUse;
     public static int crystalRange, minHealth, minExplosionDistance, actionDelay, pearlDistance, turnSpeed, strafeDistance, leadTicks, anchorMinHealth;
     private static int delay, criticalDelay;
@@ -58,7 +60,7 @@ public final class CombatExtras {
     public static void reset() {
         for (Module m : Module.values()) m.enabled = false;
         swapItem = arrowItem = auraDestination = 0;
-        listedOnly = false; strafeJump = false; crystalPlace = crystalBreak = true;
+        listedOnly = false; hideBots = true; strafeJump = strafePress = true; antiAdaptive = true; antiOnlyCrystal = false; antiDamage = 8; auraSwapMode = 0; hitBoxMargin = 10; itemReleaseTicks = 20; crystalPlace = crystalBreak = true;
         pearlHotbar = false; webOnlyUse = true;
         crystalRange = 4; minHealth = 14; minExplosionDistance = 3; actionDelay = 5;
         pearlDistance = 8; turnSpeed = 5; strafeDistance = 4; leadTicks = 4; anchorMinHealth = 16;
@@ -67,9 +69,13 @@ public final class CombatExtras {
 
     public static boolean excluded(Entity entity) {
         if (CombatModules.protectedFriend(entity)) return true;
+        return suspectedBot(entity);
+    }
+
+    public static boolean suspectedBot(Entity entity) {
         if (!Module.ANTI_BOT.enabled || !(entity instanceof PlayerEntity player)) return false;
         var mc = MinecraftClient.getInstance();
-        if (mc.isInSingleplayer() || mc.getNetworkHandler() == null) return false;
+        if (entity == mc.player || mc.isInSingleplayer() || mc.getNetworkHandler() == null) return false;
         var entry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
         return entry == null || listedOnly && !mc.getNetworkHandler().getListedPlayerListEntries().contains(entry);
     }
@@ -160,13 +166,13 @@ public final class CombatExtras {
     }
 
     private static boolean crystal(MinecraftClient mc) {
-        boolean aura = Module.CRYSTAL_AURA.enabled, anti = Module.ANTI_CRYSTAL.enabled;
+        boolean aura = Module.CRYSTAL_AURA.enabled;
         boolean explosion = Module.AUTO_EXPLOSION.enabled && mc.options.useKey.isPressed();
         boolean optimizer = Module.CRYSTAL_OPTIMIZER.enabled && mc.options.useKey.isPressed();
-        if (!(aura || anti || explosion || optimizer)) return false;
+        if (!(aura || explosion || optimizer)) return false;
         if (mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystalEntity e
             && e.isAlive() && safeBlast(mc, e.getBoundingBox().getCenter(), minHealth)
-            && (anti || explosion || aura && crystalBreak && nearEnemy(mc, e.getBoundingBox().getCenter(), 5))) {
+            && (explosion || aura && crystalBreak && nearEnemy(mc, e.getBoundingBox().getCenter(), 5))) {
             return attack(mc, e);
         }
         if (!(mc.crosshairTarget instanceof BlockHitResult hit) || !((aura && crystalPlace) || explosion || optimizer)) return false;
@@ -177,6 +183,41 @@ public final class CombatExtras {
         if (!safeBlast(mc, center, minHealth)) return false;
         if (aura && !explosion && !optimizer && !nearEnemy(mc, center, 5)) return false;
         return useBlock(mc, hit, Items.END_CRYSTAL, explosion || optimizer);
+    }
+
+    // Place a held obsidian block only on a visible face between the player and a nearby hazard.
+    private static boolean protectCrystal(MinecraftClient mc) {
+        if (!Module.ANTI_CRYSTAL.enabled || !(mc.crosshairTarget instanceof BlockHitResult hit)
+            || !mc.player.getMainHandStack().isOf(Items.OBSIDIAN)) return false;
+        BlockPos place=hit.getBlockPos().offset(hit.getSide());
+        if (!mc.world.getBlockState(place).isAir()) return false;
+        Vec3d center=Vec3d.ofCenter(place), eye=mc.player.getEyePos();
+        double threshold=antiAdaptive ? Math.min(antiDamage, Math.max(1,mc.player.getHealth()-2)) : antiDamage;
+        for(Entity e:mc.world.getEntities()) if(e instanceof EndCrystalEntity && e.isAlive()) {
+            Vec3d crystal=e.getBoundingBox().getCenter();
+            double distance=eye.distanceTo(crystal);
+            // Conservative unobstructed damage estimate, not the server's actual armor/exposure calculation.
+            double exposure=Math.max(0,1-distance/12);
+            double damage=(exposure*exposure+exposure)*42+1;
+            if(distance<=6 && damage>=threshold && center.distanceTo(crystal)<distance
+                && eye.distanceTo(center)<distance && eye.distanceTo(center)+center.distanceTo(crystal)<=distance+1.4)
+                return useBlock(mc,hit,Items.OBSIDIAN,false);
+        }
+        if(!antiOnlyCrystal && (mc.world.getBlockState(hit.getBlockPos()).isOf(Blocks.OBSIDIAN)
+            || mc.world.getBlockState(hit.getBlockPos()).isOf(Blocks.BEDROCK))
+            && eye.distanceTo(center)<=3 && threshold<=8)
+            return useBlock(mc,hit,Items.OBSIDIAN,false);
+        return false;
+    }
+
+    public static void selectAura(int destination) {
+        auraDestination=destination;
+        ModConfig.killAuraEnabled=destination==0;
+        ModConfig.triggerBotEnabled=destination!=0;
+    }
+    public static boolean scrollAura(MinecraftClient mc,double vertical) {
+        if(!Module.AURA_SWAP.enabled || auraSwapMode!=1 || vertical==0 || mc.currentScreen!=null || mc.player==null) return false;
+        selectAura(1-auraDestination); return true;
     }
 
     private static boolean anchor(MinecraftClient mc) {
@@ -219,7 +260,7 @@ public final class CombatExtras {
         } finally { inv.setSelectedSlot(old); }
     }
 
-    private static void lookAt(MinecraftClient mc, Vec3d point, boolean pitch) {
+    public static void lookAt(MinecraftClient mc, Vec3d point, boolean pitch) {
         Vec3d d = point.subtract(mc.player.getEyePos());
         float y = (float)(Math.toDegrees(Math.atan2(d.z, d.x)) - 90);
         float p = (float)-Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
@@ -239,6 +280,11 @@ public final class CombatExtras {
             && (mc.options.leftKey.isPressed() || mc.options.rightKey.isPressed())) {
             lookAt(mc, t.getBoundingBox().getCenter(), false);
             if (strafeJump && p.isOnGround()) p.jump();
+            if (strafePress && p.distanceTo(t)>2.0) {
+                Vec3d inward=t.getBoundingBox().getCenter().subtract(p.getBoundingBox().getCenter());
+                Vec3d push=new Vec3d(inward.x,0,inward.z).normalize().multiply(.035);
+                p.setVelocity(p.getVelocity().add(push));
+            }
         }
         if (Module.PROJECTILE_HELPER.enabled && p.isUsingItem()
             && (p.getActiveItem().isOf(Items.BOW) || p.getActiveItem().isOf(Items.TRIDENT))) {
@@ -254,11 +300,14 @@ public final class CombatExtras {
         if (delay > 0) delay--;
         if (criticalDelay > 0) criticalDelay--;
         if (Module.AURA_SWAP.enabled) {
-            ModConfig.killAuraEnabled = auraDestination == 0;
-            ModConfig.triggerBotEnabled = auraDestination != 0;
-            Module.AURA_SWAP.enabled = false;
+            if(auraSwapMode==2) selectAura(aimed(mc)==null?0:1);
+            else if(auraSwapMode==0) { selectAura(auraDestination); Module.AURA_SWAP.enabled=false; }
         }
         movementAndAim(mc);
+        if (Module.ITEM_RELEASE.enabled && mc.player.isUsingItem() && mc.player.getItemUseTime()>=itemReleaseTicks
+            && (mc.player.getActiveItem().isOf(Items.BOW) || mc.player.getActiveItem().isOf(Items.TRIDENT))) {
+            mc.interactionManager.stopUsingItem(mc.player); return true;
+        }
         if (mc.player.isUsingItem() || delay > 0) return false;
         if (Module.AUTO_SWAP.enabled) {
             Module.AUTO_SWAP.enabled = false;
@@ -268,9 +317,9 @@ public final class CombatExtras {
             Module.ARROW_SWAP.enabled = false;
             if (swapOffhand(mc, ARROW_ITEMS[arrowItem])) {delay = actionDelay; return true;}
         }
-        if (crystal(mc) || anchor(mc) || web(mc) || pearl(mc)) return true;
+        if (protectCrystal(mc) || crystal(mc) || anchor(mc) || web(mc) || pearl(mc)) return true;
         LivingEntity e = aimed(mc);
-        if (e == null || mc.player.getAttackCooldownProgress(.5f) < 1f || ModConfig.killAuraEnabled) return false;
+        if (e == null || mc.player.getAttackCooldownProgress(.5f) < 1f || !ServerTps.ready(mc.player) || ModConfig.killAuraEnabled) return false;
         if (Module.INTERRUPT_HEALING.enabled && e.isUsingItem()
             && (e.getActiveItem().isOf(Items.GOLDEN_APPLE) || e.getActiveItem().isOf(Items.ENCHANTED_GOLDEN_APPLE)
                 || e.getActiveItem().isOf(Items.POTION))) return attack(mc, e);

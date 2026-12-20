@@ -48,6 +48,26 @@ public class ModConfig {
     public static java.util.Map<Integer, String> macros = new java.util.HashMap<>();
     public static boolean discordRpcEnabled = false;
     public static int saturation = 1;
+    // Preserve the original four presets; fine adjustment is a separate second-menu override.
+    public static int saturationFine = -1;
+    private static int lastSaturationPercent = 200;
+    public static int saturationPercent() {
+        return saturationFine >= 0 ? saturationFine : switch(saturation) {
+            case 0 -> 0; case 2 -> 200; case 3 -> 1000; default -> 100;
+        };
+    }
+    public static void setSaturationPreset(int preset) {
+        saturation = preset; saturationFine = -1;
+    }
+    public static void setSaturationPercent(int percent) {
+        saturationFine = Math.clamp(Math.round(percent / 10f) * 10, 0, 300);
+        saturation = saturationFine == 0 ? 0 : saturationFine <= 100 ? 1 : 2;
+    }
+    public static void toggleSaturation() {
+        if (saturationPercent() == 100) {
+            if(lastSaturationPercent==1000) setSaturationPreset(3); else setSaturationPercent(lastSaturationPercent);
+        } else { lastSaturationPercent=saturationPercent(); setSaturationPreset(1); }
+    }
     public static boolean ldacEnabled = false;
     public static int ldacDistance = 128;
     public static boolean jumpCirclesEnabled = false, attackEffectsEnabled = false, zoomEnabled = false;
@@ -58,6 +78,8 @@ public class ModConfig {
     public static int aimRange = 4, aimFov = 60, aimSpeed = 5;
     public static int targetHoldSeconds = 5;
     public static int aimHoldSeconds = 5;
+    public static boolean aimPrediction = true, aimStopOnTarget = true, aimThroughWalls;
+    public static boolean aimUnarmored = true, aimInvisible = true, aimInvisibleUnarmored = true;
     public static boolean aimHostile = true, aimPassive = false, aimPlayers = false, aimLastHitOnly = false;
     public enum AimMode { FreeAim, LegitAim, Instant360, AdvancedSmooth;
         public AimMode next() { return values()[(ordinal()+1)%values().length]; }
@@ -83,6 +105,7 @@ public class ModConfig {
     // --- Combat (session-only, second menu) ---
     public static boolean triggerBotEnabled, autoTotemEnabled, autoPotionEnabled, autoMaceEnabled, noFriendDamageEnabled;
     public static boolean triggerPlayers = true, triggerMobs = true, triggerWeaponOnly = true, triggerCritOnly;
+    public static boolean triggerUnarmored = true, triggerInvisible = true, triggerInvisibleUnarmored = true, triggerSmartCrit = true, triggerReleaseShield, triggerTrack;
     public static int triggerDelayTicks = 1, totemHealth = 8, potionHealth = 10, maceMinFall = 3;
     public static boolean totemHotbarOnly, potionCombatOnly = true;
     public static final java.util.Set<String> combatFriends = new java.util.TreeSet<>();
@@ -152,7 +175,8 @@ public class ModConfig {
     public static void resetWorldSettings() {
         triggerBotEnabled = autoTotemEnabled = autoPotionEnabled = autoMaceEnabled = noFriendDamageEnabled = false;
         triggerPlayers = triggerMobs = triggerWeaponOnly = potionCombatOnly = true;
-        triggerCritOnly = totemHotbarOnly = false;
+        triggerCritOnly = totemHotbarOnly = triggerReleaseShield = triggerTrack = false;
+        triggerUnarmored = triggerInvisible = triggerInvisibleUnarmored = triggerSmartCrit = true;
         triggerDelayTicks = 1; totemHealth = 8; potionHealth = 10; maceMinFall = 3;
         combatFriends.clear();
         com.fastmod.module.CombatExtras.reset();
@@ -160,7 +184,7 @@ public class ModConfig {
         silentEnabled = visualsEnabled = targetEspEnabled = chinaHatEnabled = false;
         jumpCirclesEnabled = attackEffectsEnabled = zoomEnabled = discordRpcEnabled = false;
         infoHudEnabled = targetHudEnabled = false;
-        saturation = 1;
+        setSaturationPreset(1); lastSaturationPercent=200;
         espEnabled = blockEspEnabled = fullBrightEnabled = staffListEnabled = false;
         espPlayers = espMobs = true; espBlocks.clear(); blockEspRadius = 16;
         visualHue = 270; visualAlpha = 75; visualSize = 100; visualSpeed = 100; visualGlow = 70;
@@ -172,6 +196,7 @@ public class ModConfig {
         elytraMode = ElytraMode.Boost; elytraBoost = 10;
         aimRange = 4; aimFov = 60; aimSpeed = 5; targetHoldSeconds = 5;
         aimHoldSeconds = 5; aimHostile = true; aimPassive = aimPlayers = aimLastHitOnly = false;
+        aimPrediction = aimStopOnTarget = aimUnarmored = aimInvisible = aimInvisibleUnarmored = true; aimThroughWalls = false;
         aimMode = AimMode.AdvancedSmooth; aimPriority = AimPriority.Angle;
         attackEffectMode = 0; zoomFov = 70; zoomSmooth = 8; zoomStep = 18;
         for(int i=2;i<BIND_NAMES.length;i++) setBind(i, GLFW.GLFW_KEY_UNKNOWN);

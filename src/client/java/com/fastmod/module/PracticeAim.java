@@ -21,7 +21,7 @@ public final class PracticeAim {
     }
     private static boolean accepts(LivingEntity target) {
         if (CombatExtras.excluded(target)) return false;
-        if(target instanceof PlayerEntity) return ModConfig.aimPlayers;
+        if(target instanceof PlayerEntity p) return CombatModules.playerType(p,ModConfig.aimPlayers,ModConfig.aimUnarmored,ModConfig.aimInvisible,ModConfig.aimInvisibleUnarmored);
         if(target instanceof HostileEntity) return ModConfig.aimHostile;
         if(target instanceof PassiveEntity) return ModConfig.aimPassive;
         return false;
@@ -45,11 +45,11 @@ public final class PracticeAim {
         float yawDelta=0,pitchDelta=0;
         LivingEntity chosen=null;
         for(var e:client.world.getEntities()) {
-            if(!(e instanceof LivingEntity mob) || mob==p || !mob.isAlive() || !accepts(mob) || !p.canSee(mob)) continue;
+            if(!(e instanceof LivingEntity mob) || mob==p || !mob.isAlive() || !accepts(mob) || (!ModConfig.aimThroughWalls && !p.canSee(mob))) continue;
             if(held!=null && mob!=held) continue;
             double distance=mob.getBoundingBox().squaredMagnitude(p.getEyePos());
             if(distance>ModConfig.aimRange*ModConfig.aimRange) continue;
-            var diff=mob.getBoundingBox().getCenter().subtract(p.getEyePos());
+            var diff=mob.getBoundingBox().getCenter().add(ModConfig.aimPrediction ? mob.getVelocity().multiply(2) : net.minecraft.util.math.Vec3d.ZERO).subtract(p.getEyePos());
             float yaw=(float)(Math.toDegrees(Math.atan2(diff.z,diff.x))-90);
             float pitch=(float)-Math.toDegrees(Math.atan2(diff.y,Math.hypot(diff.x,diff.z)));
             float dy=MathHelper.wrapDegrees(yaw-p.getYaw()), dp=pitch-p.getPitch();
@@ -66,6 +66,9 @@ public final class PracticeAim {
         if(chosen==null) { previous=null; yawSpeed=pitchSpeed=0; return; }
         if(chosen!=previous || previousMode!=ModConfig.aimMode) yawSpeed=pitchSpeed=0;
         previous=chosen; previousMode=ModConfig.aimMode;
+        if(ModConfig.aimStopOnTarget && client.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult hit && hit.getEntity()==chosen) {
+            yawSpeed=pitchSpeed=0; return;
+        }
         float speed=Math.clamp(ModConfig.aimSpeed,1,15);
         float dy,dp;
         switch(ModConfig.aimMode) {

@@ -42,6 +42,14 @@ public final class CombatModules {
             && ModConfig.combatFriends.contains(player.getGameProfile().name().toLowerCase(Locale.ROOT));
     }
 
+    public static boolean playerType(PlayerEntity p, boolean players, boolean naked, boolean invisible, boolean nakedInvisible) {
+        boolean unarmored = p.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).isEmpty()
+            && p.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).isEmpty()
+            && p.getEquippedStack(net.minecraft.entity.EquipmentSlot.LEGS).isEmpty()
+            && p.getEquippedStack(net.minecraft.entity.EquipmentSlot.FEET).isEmpty();
+        return p.isInvisible() ? (unarmored ? nakedInvisible : invisible) : (unarmored ? naked : players);
+    }
+
     private static LivingEntity crosshair(MinecraftClient mc) {
         if (!(mc.crosshairTarget instanceof EntityHitResult hit)
             || !(hit.getEntity() instanceof LivingEntity living) || living == mc.player
@@ -66,19 +74,27 @@ public final class CombatModules {
         if (totemDelay > 0) totemDelay--;
         if (potionDelay > 0) potionDelay--;
         if (tryTotem(mc) || tryPotion(mc)) { pause(); return true; }
-        if (ModConfig.killAuraEnabled || mc.player.isUsingItem()) { pause(); return false; }
+        if (ModConfig.killAuraEnabled) { pause(); return false; }
         LivingEntity target = crosshair(mc);
         if (target == null) { pause(); return false; }
+        if (mc.player.isUsingItem()) {
+            if (ModConfig.triggerBotEnabled && ModConfig.triggerReleaseShield && mc.player.getActiveItem().isOf(Items.SHIELD)
+                && mc.player.getAttackCooldownProgress(.5f)>=1f && ServerTps.ready(mc.player)) {
+                mc.interactionManager.stopUsingItem(mc.player);
+                return true;
+            }
+            pause(); return false;
+        }
         if (ModConfig.autoMaceEnabled && mc.player.getMainHandStack().isOf(Items.MACE)
             && !mc.player.isOnGround() && mc.player.fallDistance >= ModConfig.maceMinFall
-            && mc.player.getAttackCooldownProgress(0.5f) >= 1f) {
+            && mc.player.getAttackCooldownProgress(0.5f) >= 1f && ServerTps.ready(mc.player)) {
             attack(mc, target);
             pause();
             return true;
         }
         if (!ModConfig.triggerBotEnabled
-            || (target instanceof PlayerEntity ? !ModConfig.triggerPlayers : !ModConfig.triggerMobs)
-            || (!(target instanceof PlayerEntity) && !(target instanceof HostileEntity))) {
+            || (target instanceof PlayerEntity p ? !playerType(p,ModConfig.triggerPlayers,ModConfig.triggerUnarmored,ModConfig.triggerInvisible,ModConfig.triggerInvisibleUnarmored) : !ModConfig.triggerMobs)
+            || (!(target instanceof PlayerEntity) && !(target instanceof HostileEntity) && !(target instanceof net.minecraft.entity.passive.PassiveEntity))) {
             pause(); return false;
         }
         if (target != triggerTarget) { triggerTarget = target; targetTicks = 0; }
@@ -86,8 +102,10 @@ public final class CombatModules {
         ItemStack held = mc.player.getMainHandStack();
         if (ModConfig.triggerWeaponOnly && !held.isIn(ItemTags.SWORDS) && !held.isIn(ItemTags.AXES)
             && !held.isOf(Items.MACE)) return false;
+        if (ModConfig.triggerTrack) CombatExtras.lookAt(mc,target.getBoundingBox().getCenter(),true);
         if (targetTicks < ModConfig.triggerDelayTicks || mc.player.getAttackCooldownProgress(.5f) < 1f
-            || (ModConfig.triggerCritOnly && !criticalPossible(mc))) return false;
+            || !ServerTps.ready(mc.player)
+            || (ModConfig.triggerCritOnly && !criticalPossible(mc) && !(ModConfig.triggerSmartCrit && mc.player.isOnGround()))) return false;
         attack(mc, target);
         targetTicks = 0;
         return true;

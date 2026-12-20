@@ -8,7 +8,10 @@
     "ClientPlayerInteractionManagerAccessor",
     "GameRendererSaturationMixin",
     "MouseZoomMixin",
-    "LightmapFullBrightMixin"
+    "LightmapFullBrightMixin",
+    "CombatNetworkMixin",
+    "CombatRenderMixin",
+    "CombatEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -148,19 +148,31 @@ public final class CombatScreen extends Screen {
                 case 5 -> {
                     o.add(slider("Range",1,6,()->ModConfig.aimRange,v->ModConfig.aimRange=v,""));
                     o.add(slider("FOV",20,360,()->ModConfig.aimFov,v->ModConfig.aimFov=v,"°"));
-                    o.add(slider("Speed",1,15,()->ModConfig.aimSpeed,v->ModConfig.aimSpeed=v,""));
+                    o.add(slider("Attraction strength",1,15,()->ModConfig.aimSpeed,v->ModConfig.aimSpeed=v,""));
+                    o.add(toggle("Prediction",()->ModConfig.aimPrediction,()->ModConfig.aimPrediction=!ModConfig.aimPrediction));
+                    o.add(toggle("Stop on target",()->ModConfig.aimStopOnTarget,()->ModConfig.aimStopOnTarget=!ModConfig.aimStopOnTarget));
+                    o.add(toggle("Aim through walls",()->ModConfig.aimThroughWalls,()->ModConfig.aimThroughWalls=!ModConfig.aimThroughWalls));
                     o.add(cycle("Mode",()->ModConfig.aimMode.ordinal(),v->ModConfig.aimMode=ModConfig.AimMode.values()[v],
                         java.util.Arrays.stream(ModConfig.AimMode.values()).map(Enum::name).toArray(String[]::new)));
                     o.add(cycle("Priority",()->ModConfig.aimPriority.ordinal(),v->ModConfig.aimPriority=ModConfig.AimPriority.values()[v],"Angle","Distance","Health"));
-                    o.add(toggle("Players",()->ModConfig.aimPlayers,()->ModConfig.aimPlayers=!ModConfig.aimPlayers));
+                    o.add(toggle("Armored players",()->ModConfig.aimPlayers,()->ModConfig.aimPlayers=!ModConfig.aimPlayers));
+                    o.add(toggle("Unarmored players",()->ModConfig.aimUnarmored,()->ModConfig.aimUnarmored=!ModConfig.aimUnarmored));
+                    o.add(toggle("Invisible armored",()->ModConfig.aimInvisible,()->ModConfig.aimInvisible=!ModConfig.aimInvisible));
+                    o.add(toggle("Invisible unarmored",()->ModConfig.aimInvisibleUnarmored,()->ModConfig.aimInvisibleUnarmored=!ModConfig.aimInvisibleUnarmored));
                     o.add(toggle("Hostile",()->ModConfig.aimHostile,()->ModConfig.aimHostile=!ModConfig.aimHostile));
                     o.add(toggle("Passive",()->ModConfig.aimPassive,()->ModConfig.aimPassive=!ModConfig.aimPassive));
                     o.add(toggle("Last hit only",()->ModConfig.aimLastHitOnly,()->ModConfig.aimLastHitOnly=!ModConfig.aimLastHitOnly));
                     o.add(slider("Target hold",1,30,()->ModConfig.aimHoldSeconds,v->ModConfig.aimHoldSeconds=v,"s"));
                 }
                 case 19 -> {
-                    o.add(toggle("Players",()->ModConfig.triggerPlayers,()->ModConfig.triggerPlayers=!ModConfig.triggerPlayers));
-                    o.add(toggle("Hostile mobs",()->ModConfig.triggerMobs,()->ModConfig.triggerMobs=!ModConfig.triggerMobs));
+                    o.add(toggle("Armored players",()->ModConfig.triggerPlayers,()->ModConfig.triggerPlayers=!ModConfig.triggerPlayers));
+                    o.add(toggle("Unarmored players",()->ModConfig.triggerUnarmored,()->ModConfig.triggerUnarmored=!ModConfig.triggerUnarmored));
+                    o.add(toggle("Invisible armored",()->ModConfig.triggerInvisible,()->ModConfig.triggerInvisible=!ModConfig.triggerInvisible));
+                    o.add(toggle("Invisible unarmored",()->ModConfig.triggerInvisibleUnarmored,()->ModConfig.triggerInvisibleUnarmored=!ModConfig.triggerInvisibleUnarmored));
+                    o.add(toggle("Track target",()->ModConfig.triggerTrack,()->ModConfig.triggerTrack=!ModConfig.triggerTrack));
+                    o.add(toggle("Smart criticals",()->ModConfig.triggerSmartCrit,()->ModConfig.triggerSmartCrit=!ModConfig.triggerSmartCrit));
+                    o.add(toggle("Release shield",()->ModConfig.triggerReleaseShield,()->ModConfig.triggerReleaseShield=!ModConfig.triggerReleaseShield));
+                    o.add(toggle("Mobs",()->ModConfig.triggerMobs,()->ModConfig.triggerMobs=!ModConfig.triggerMobs));
                     o.add(toggle("Weapon only",()->ModConfig.triggerWeaponOnly,()->ModConfig.triggerWeaponOnly=!ModConfig.triggerWeaponOnly));
                     o.add(toggle("Crit only",()->ModConfig.triggerCritOnly,()->ModConfig.triggerCritOnly=!ModConfig.triggerCritOnly));
                     o.add(slider("Target delay",0,10,()->ModConfig.triggerDelayTicks,v->ModConfig.triggerDelayTicks=v,"t"));
@@ -181,9 +193,23 @@ public final class CombatScreen extends Screen {
         switch(e.extra) {
             case AUTO_SWAP -> o.add(cycle("Offhand item",()->CombatExtras.swapItem,v->CombatExtras.swapItem=v,CombatExtras.SWAP_LABELS));
             case ARROW_SWAP -> o.add(cycle("Arrow type",()->CombatExtras.arrowItem,v->CombatExtras.arrowItem=v,CombatExtras.ARROW_LABELS));
-            case AURA_SWAP -> o.add(cycle("Select aura",()->CombatExtras.auraDestination,v->CombatExtras.auraDestination=v,CombatExtras.AURA_LABELS));
-            case ANTI_BOT -> o.add(toggle("Only listed",()->CombatExtras.listedOnly,()->CombatExtras.listedOnly=!CombatExtras.listedOnly));
-            case ANTI_CRYSTAL, CRYSTAL_OPTIMIZER, AUTO_EXPLOSION, CRYSTAL_AURA, ANCHOR_AURA -> {
+            case AURA_SWAP -> {
+                o.add(cycle("Switch mode",()->CombatExtras.auraSwapMode,v->CombatExtras.auraSwapMode=v,"Manual","Wheel","Automatic"));
+                o.add(cycle("Select aura",()->CombatExtras.auraDestination,v->CombatExtras.auraDestination=v,CombatExtras.AURA_LABELS));
+            }
+            case ANTI_BOT -> {
+                o.add(cycle("Detection",()->CombatExtras.listedOnly?1:0,v->CombatExtras.listedOnly=v==1,"Missing profile","Unlisted"));
+                o.add(toggle("Hide suspected bots",()->CombatExtras.hideBots,()->CombatExtras.hideBots=!CombatExtras.hideBots));
+            }
+            case ANTI_CRYSTAL -> {
+                o.add(slider("Min estimated damage",1,20,()->CombatExtras.antiDamage,v->CombatExtras.antiDamage=v," HP"));
+                o.add(toggle("Adaptive threshold",()->CombatExtras.antiAdaptive,()->CombatExtras.antiAdaptive=!CombatExtras.antiAdaptive));
+                o.add(toggle("Only near crystal",()->CombatExtras.antiOnlyCrystal,()->CombatExtras.antiOnlyCrystal=!CombatExtras.antiOnlyCrystal));
+            }
+            case ITEM_RELEASE -> o.add(slider("Release after",5,40,()->CombatExtras.itemReleaseTicks,v->CombatExtras.itemReleaseTicks=v,"t"));
+            case HIT_BOX -> o.add(slider("Target margin ×.01",0,30,()->CombatExtras.hitBoxMargin,v->CombatExtras.hitBoxMargin=v,""));
+            case SYNC_TPS, ELYTRA_LOCK, VELOCITY -> {}
+            case CRYSTAL_OPTIMIZER, AUTO_EXPLOSION, CRYSTAL_AURA, ANCHOR_AURA -> {
                 if(e.extra==Module.CRYSTAL_AURA) {
                     o.add(toggle("Place crystals",()->CombatExtras.crystalPlace,()->CombatExtras.crystalPlace=!CombatExtras.crystalPlace));
                     o.add(toggle("Break crystals",()->CombatExtras.crystalBreak,()->CombatExtras.crystalBreak=!CombatExtras.crystalBreak));
@@ -203,6 +229,7 @@ public final class CombatScreen extends Screen {
             case TARGET_STRAFE -> {
                 o.add(slider("Distance",2,8,()->CombatExtras.strafeDistance,v->CombatExtras.strafeDistance=v,""));
                 o.add(toggle("Auto jump",()->CombatExtras.strafeJump,()->CombatExtras.strafeJump=!CombatExtras.strafeJump));
+                o.add(toggle("Press toward target",()->CombatExtras.strafePress,()->CombatExtras.strafePress=!CombatExtras.strafePress));
                 o.add(slider("Turn speed",1,15,()->CombatExtras.turnSpeed,v->CombatExtras.turnSpeed=v,""));
             }
             case ELYTRA_TARGET, PROJECTILE_HELPER -> {

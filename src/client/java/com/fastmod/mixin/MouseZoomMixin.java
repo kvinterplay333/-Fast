@@ -13,6 +13,6 @@ public abstract class MouseZoomMixin {
     @Inject(method="onMouseScroll", at=@At("HEAD"), cancellable=true)
     private void fastmod$scrollZoom(long window,double horizontal,double vertical,CallbackInfo ci) {
         MinecraftClient mc=MinecraftClient.getInstance();
-        if(window==mc.getWindow().getHandle() && ScrollZoom.scroll(mc,vertical)) ci.cancel();
+        if(window==mc.getWindow().getHandle() && (ScrollZoom.scroll(mc,vertical) || com.fastmod.module.CombatExtras.scrollAura(mc,vertical))) ci.cancel();
     }
 }

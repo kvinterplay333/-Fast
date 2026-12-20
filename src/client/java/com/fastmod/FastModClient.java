@@ -124,6 +124,7 @@ public class FastModClient implements ClientModInitializer {
         com.fastmod.render.VisualEffects.reset();
         FastHud.reset();
         CombatModules.reset();
+        com.fastmod.module.ServerTps.reset();
         com.fastmod.module.ScrollZoom.reset();
         com.fastmod.module.PracticeAim.reset();
         com.fastmod.module.Ldac.release();
@@ -181,6 +182,7 @@ public class FastModClient implements ClientModInitializer {
             if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
                 if (CombatModules.protectedFriend(living)) return ActionResult.FAIL;
                 CombatModules.recordHit();
+                com.fastmod.module.ServerTps.recordAttack();
                 com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
                 rememberTarget(living);
                 com.fastmod.module.PracticeAim.recordHit(living);
@@ -223,7 +225,7 @@ public class FastModClient implements ClientModInitializer {
                         case 4 -> ModConfig.elytraFlyEnabled = !ModConfig.elytraFlyEnabled;
                         case 5 -> ModConfig.aimAssistEnabled = !ModConfig.aimAssistEnabled;
                         case 6 -> ModConfig.chinaHatEnabled = !ModConfig.chinaHatEnabled;
-                        case 7 -> ModConfig.saturation = ModConfig.saturation == 1 ? 2 : 1;
+                        case 7 -> ModConfig.toggleSaturation();
                         case 8 -> ModConfig.visualsEnabled = !ModConfig.visualsEnabled;
                         case 9 -> ModConfig.targetEspEnabled = !ModConfig.targetEspEnabled;
                         case 10 -> ModConfig.jumpCirclesEnabled = !ModConfig.jumpCirclesEnabled;
@@ -291,6 +293,7 @@ public class FastModClient implements ClientModInitializer {
         if (target == null) { extraDelayTicks = 0; currentExtraDelay = -1; return; }
         if (client.isInSingleplayer() && !(target instanceof PlayerEntity) && !client.player.canSee(target)) { resetDelay(); return; }
 
+        if (!com.fastmod.module.ServerTps.ready(client.player)) return;
         if (Float.compare(client.player.getAttackCooldownProgress(0.5F), 1.0F) == -1) {
             extraDelayTicks = 0;
             currentExtraDelay = -1;

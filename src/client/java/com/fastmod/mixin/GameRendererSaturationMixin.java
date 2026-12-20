@@ -20,13 +20,13 @@ public abstract class GameRendererSaturationMixin {
     @Inject(method="render", at=@At("HEAD"))
     private void fastmod$saturation(CallbackInfo ci) {
         boolean own=postProcessorId!=null && postProcessorId.getNamespace().equals("fastmod") && postProcessorId.getPath().startsWith("saturation_");
-        int level=ModConfig.saturation;
-        if (MinecraftClient.getInstance().world==null || level==1) {
+        int percent=ModConfig.saturationPercent();
+        if (MinecraftClient.getInstance().world==null || percent==100) {
             if(own) postProcessorId=null;
             return;
         }
         if(postProcessorId==null || own) {
-            postProcessorId=Identifier.of("fastmod","saturation_"+level);
+            postProcessorId=Identifier.of("fastmod",percent==1000?"saturation_3":"saturation_fine_"+percent);
             postProcessorEnabled=true;
         }
     }

@@ -62,3 +62,9 @@ Nuclear's AimDayz, SyncTps, and Xbox remain unimplemented pending a description
 of their actual functions. Exact Nuclear server-specific modes and parameter
 defaults are not replicated. The explosion guards are approximate, not damage
 simulation or a guarantee against self-damage.
+
+### Second-menu Combat and Render
+
+The Combat browser (PageDown three times; right-click a module or use its arrow) has independent target filters, aim prediction, stop-on-target, smart criticals, shield release, TargetStrafe options, conservative crystal cover, and three aura-switch modes. SyncTps estimates tick rate from world-time packets and can extend normal attack cooldown. AntiBot uses tab-list heuristics rather than server-specific profiles; hiding is client-side. HitBox affects local targeting only; Velocity and ElytraLock affect client velocity updates, not server authority. ItemRelease supports charged bow/trident release.
+
+The Render: Saturation page in the second menu provides 0–300% intensity in 10% increments (100% is unmodified), a toggle and reset. The original Visuals presets remain available, including the legacy high-gain preset. Both controls share the same rendering state; settings remain session-only. The effect uses Fast's own GLSL shader and never loads native injector code.
