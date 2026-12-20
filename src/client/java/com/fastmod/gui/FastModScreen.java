@@ -22,6 +22,7 @@ public class FastModScreen extends Screen {
     private int visualPage;
     private int staffPage;
     private static final int VISUAL_PAGES = 3;
+    private static final int SECONDARY_PAGES = 14;
     private int sliderOrdinal, draggingSlider = -1;
     private boolean sliderPress;
     private boolean hadFocus = true;
@@ -67,7 +68,7 @@ public class FastModScreen extends Screen {
             if (pageDownCount >= 3) {
                 secretUnlocked = !secretUnlocked;
                 pageDownCount = 0;
-                page = 0;
+                page = secretUnlocked ? 10 : 0;
                 waitingForBind = draggingSlider = -1;
             }
         }
@@ -87,8 +88,8 @@ public class FastModScreen extends Screen {
         boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
         if (focused && secretUnlocked && !visualsTab && waitingForBind < 0) {
-            if (left && !wasLeft) { page = (page + 9) % 10; draggingSlider = -1; }
-            if (right && !wasRight) { page = (page + 1) % 10; draggingSlider = -1; }
+            if (left && !wasLeft) { page = (page + SECONDARY_PAGES - 1) % SECONDARY_PAGES; draggingSlider = -1; }
+            if (right && !wasRight) { page = (page + 1) % SECONDARY_PAGES; draggingSlider = -1; }
         }
         wasLeft = left; wasRight = right;
 
@@ -191,9 +192,18 @@ public class FastModScreen extends Screen {
         if (secretUnlocked && !visualsTab) {
             int secX = compact ? (layoutWidth-panelW)/2 : layoutWidth/2+8;
             int secY = Math.max(compact ? 32 : 4, (layoutHeight-secretH)/2);
-            drawGlassPanel(context, secX, secY, panelW, secretH, "Main  " + (page + 1) + "/10");
-            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) { page=(page+9)%10; draggingSlider=-1; sliderPress=false; }
-            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) { page=(page+1)%10; draggingSlider=-1; sliderPress=false; }
+            String section = switch (page) {
+                case 0 -> "KillAura";
+                case 4 -> "AimAssist";
+                case 10 -> "Combat: Trigger";
+                case 11 -> "Combat: Defense";
+                case 12 -> "Combat: Mace / Friends";
+                case 13 -> "Combat: Binds";
+                default -> "Main";
+            };
+            drawGlassPanel(context, secX, secY, panelW, secretH, section+"  "+(page+1)+"/"+SECONDARY_PAGES);
+            if (drawButton(context, secX+8,secY+6,20,16,"<",mouseX,mouseY,justClicked)) { page=(page+SECONDARY_PAGES-1)%SECONDARY_PAGES; draggingSlider=-1; sliderPress=false; }
+            if (drawButton(context, secX+panelW-28,secY+6,20,16,">",mouseX,mouseY,justClicked)) { page=(page+1)%SECONDARY_PAGES; draggingSlider=-1; sliderPress=false; }
 
             int sy = secY + 28;
             if (page == 0) {
@@ -243,7 +253,7 @@ public class FastModScreen extends Screen {
                 ModConfig.save();
             }
             } else if (page == 1 || page == 5 || page == 6) {
-                int from=page==1?2:page==5?7:14, to=Math.min(page==1?7:from+7,ModConfig.BIND_NAMES.length);
+                int from=page==1?2:page==5?7:14, to=Math.min(page==1?7:from+7,19);
                 for (int i=from;i<to;i++) {
                     if (drawButton(context,secX+12,sy,panelW-24,20,ModConfig.BIND_NAMES[i]+": "+(waitingForBind==i?"...":getKeyName(ModConfig.getBind(i))),mouseX,mouseY,justClicked))
                         waitingForBind=i;
@@ -322,6 +332,70 @@ public class FastModScreen extends Screen {
                 if(drawButton(context,secX+12,foot,26,18,"<",mouseX,mouseY,justClicked)) staffPage=Math.max(0,staffPage-1);
                 if(drawButton(context,secX+panelW-38,foot,26,18,">",mouseX,mouseY,justClicked)) staffPage=Math.min(pages-1,staffPage+1);
                 context.drawCenteredTextWithShadow(textRenderer,Text.literal((staffPage+1)+"/"+pages+" | "+rows.size()),secX+panelW/2,foot+5,0xFFCFC5DF);
+            } else if (page == 10) {
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"TriggerBot",ModConfig.triggerBotEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.triggerBotEnabled=!ModConfig.triggerBotEnabled;
+                sy+=26;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Players",ModConfig.triggerPlayers,mouseX,mouseY,justClicked))
+                    ModConfig.triggerPlayers=!ModConfig.triggerPlayers;
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Hostile mobs",ModConfig.triggerMobs,mouseX,mouseY,justClicked))
+                    ModConfig.triggerMobs=!ModConfig.triggerMobs;
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Weapon only",ModConfig.triggerWeaponOnly,mouseX,mouseY,justClicked))
+                    ModConfig.triggerWeaponOnly=!ModConfig.triggerWeaponOnly;
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Critical hits only",ModConfig.triggerCritOnly,mouseX,mouseY,justClicked))
+                    ModConfig.triggerCritOnly=!ModConfig.triggerCritOnly;
+                sy+=24;
+                ModConfig.triggerDelayTicks=drawSlider(context,secX+12,sy,panelW-24,20,"Target delay"," ticks",0,10,ModConfig.triggerDelayTicks,mouseX,mouseY,isMouseDown);
+                sy+=28;
+                if(drawButton(context,secX+12,sy,panelW-24,20,"KillAura settings",mouseX,mouseY,justClicked)) {page=0;draggingSlider=-1;}
+                sy+=24;
+                if(drawButton(context,secX+12,sy,panelW-24,20,"AimAssist settings",mouseX,mouseY,justClicked)) {page=4;draggingSlider=-1;}
+            } else if (page == 11) {
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"AutoTotem",ModConfig.autoTotemEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.autoTotemEnabled=!ModConfig.autoTotemEnabled;
+                sy+=26;
+                ModConfig.totemHealth=drawSlider(context,secX+12,sy,panelW-24,20,"Health threshold"," HP",1,20,ModConfig.totemHealth,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Hotbar only",ModConfig.totemHotbarOnly,mouseX,mouseY,justClicked))
+                    ModConfig.totemHotbarOnly=!ModConfig.totemHotbarOnly;
+                sy+=32;
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"AutoPotion (heal)",ModConfig.autoPotionEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.autoPotionEnabled=!ModConfig.autoPotionEnabled;
+                sy+=26;
+                ModConfig.potionHealth=drawSlider(context,secX+12,sy,panelW-24,20,"Health threshold"," HP",1,20,ModConfig.potionHealth,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                if(drawToggle(context,secX+12,sy,panelW-24,20,"Recent attack only",ModConfig.potionCombatOnly,mouseX,mouseY,justClicked))
+                    ModConfig.potionCombatOnly=!ModConfig.potionCombatOnly;
+                sy+=27;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Splash healing: look down"),secX+panelW/2,sy,0xFFCFC5DF);
+            } else if (page == 12) {
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"AutoMace",ModConfig.autoMaceEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.autoMaceEnabled=!ModConfig.autoMaceEnabled;
+                sy+=26;
+                ModConfig.maceMinFall=drawSlider(context,secX+12,sy,panelW-24,20,"Minimum fall"," blocks",1,10,ModConfig.maceMinFall,mouseX,mouseY,isMouseDown);
+                sy+=26;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Hold mace and aim at target"),secX+panelW/2,sy,0xFFCFC5DF);
+                sy+=24;
+                if(drawToggle(context,secX+12,sy,panelW-24,22,"NoFriendDamage",ModConfig.noFriendDamageEnabled,mouseX,mouseY,justClicked))
+                    ModConfig.noFriendDamageEnabled=!ModConfig.noFriendDamageEnabled;
+                sy+=30;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Friends: "+ModConfig.combatFriends.size()),secX+panelW/2,sy,0xFFCFC5DF);
+                sy+=17;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal(".friend add <name>"),secX+panelW/2,sy,0xFFCFC5DF);
+                sy+=14;
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal(".friend remove <name>"),secX+panelW/2,sy,0xFFCFC5DF);
+                sy+=22;
+                if(drawButton(context,secX+12,sy,panelW-24,20,"Clear friend list",mouseX,mouseY,justClicked)) ModConfig.combatFriends.clear();
+            } else if (page == 13) {
+                for(int i=19;i<ModConfig.BIND_NAMES.length;i++) {
+                    if(drawButton(context,secX+12,sy,panelW-24,20,ModConfig.BIND_NAMES[i]+": "+(waitingForBind==i?"...":getKeyName(ModConfig.getBind(i))),mouseX,mouseY,justClicked))
+                        waitingForBind=i;
+                    sy+=24;
+                }
+                context.drawCenteredTextWithShadow(textRenderer,Text.literal("Esc / Delete / Backspace: clear"),secX+panelW/2,sy+6,0xFFCFC5DF);
             } else {
                 if(drawToggle(context,secX+12,sy,panelW-24,20,"AimAssist",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
                 sy+=22;

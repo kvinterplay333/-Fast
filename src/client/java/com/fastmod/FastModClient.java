@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
+import com.fastmod.module.CombatModules;
 import com.fastmod.module.ElytraFly;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -58,6 +59,21 @@ public class FastModClient implements ClientModInitializer {
         if (action.equals(".help")) {
             feedback(".bind <FastPlace|FastBreak> <key|none>");
             feedback(".macro </command> <key>  |  .macro none <key>");
+            feedback(".friend add/remove <name> | .friend list/clear");
+            return true;
+        }
+        if (action.equals(".friend")) {
+            String[] args = (parts.length == 2 ? parts[1] : "").trim().split("\\s+", 2);
+            String sub = args[0].toLowerCase(java.util.Locale.ROOT);
+            if (sub.equals("list")) {
+                feedback("Friends: " + (ModConfig.combatFriends.isEmpty() ? "(none)" : String.join(", ", ModConfig.combatFriends)));
+            } else if (sub.equals("clear")) {
+                ModConfig.combatFriends.clear(); feedback("Friend list cleared.");
+            } else if ((sub.equals("add") || sub.equals("remove")) && args.length == 2 && args[1].matches("[A-Za-z0-9_]{1,16}")) {
+                String name = args[1].toLowerCase(java.util.Locale.ROOT);
+                if (sub.equals("add")) ModConfig.combatFriends.add(name); else ModConfig.combatFriends.remove(name);
+                feedback("Session friends: " + ModConfig.combatFriends.size());
+            } else feedback(".friend add/remove <name> | .friend list/clear");
             return true;
         }
         if (!action.equals(".bind") && !action.equals(".macro")) return false;
@@ -106,6 +122,7 @@ public class FastModClient implements ClientModInitializer {
         com.fastmod.render.BlockEspCache.reset();
         com.fastmod.render.VisualEffects.reset();
         FastHud.reset();
+        CombatModules.reset();
         com.fastmod.module.ScrollZoom.reset();
         com.fastmod.module.PracticeAim.reset();
         com.fastmod.module.Ldac.release();
@@ -161,6 +178,8 @@ public class FastModClient implements ClientModInitializer {
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living != player) {
+                if (CombatModules.protectedFriend(living)) return ActionResult.FAIL;
+                CombatModules.recordHit();
                 com.fastmod.render.VisualEffects.hit(MinecraftClient.getInstance(), living);
                 rememberTarget(living);
                 com.fastmod.module.PracticeAim.recordHit(living);
@@ -185,6 +204,7 @@ public class FastModClient implements ClientModInitializer {
                     bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
                 }
                 AutoParkour.release(client);
+                CombatModules.pause();
                 ModConfig.currentTarget = null;
                 return;
             }
@@ -213,6 +233,11 @@ public class FastModClient implements ClientModInitializer {
                         case 16 -> ModConfig.blockEspEnabled = !ModConfig.blockEspEnabled;
                         case 17 -> ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
                         case 18 -> ModConfig.staffListEnabled = !ModConfig.staffListEnabled;
+                        case 19 -> ModConfig.triggerBotEnabled = !ModConfig.triggerBotEnabled;
+                        case 20 -> ModConfig.autoTotemEnabled = !ModConfig.autoTotemEnabled;
+                        case 21 -> ModConfig.autoPotionEnabled = !ModConfig.autoPotionEnabled;
+                        case 22 -> ModConfig.autoMaceEnabled = !ModConfig.autoMaceEnabled;
+                        case 23 -> ModConfig.noFriendDamageEnabled = !ModConfig.noFriendDamageEnabled;
                         case 13 -> { ModConfig.discordRpcEnabled = !ModConfig.discordRpcEnabled; if(ModConfig.discordRpcEnabled) DiscordRpcManager.start(); else DiscordRpcManager.stop(); }
                     }
                     if(i<2) ModConfig.save();
@@ -242,6 +267,10 @@ public class FastModClient implements ClientModInitializer {
 
             AutoParkour.tick(client);
             ElytraFly.tick(client);
+            if (CombatModules.tick(client)) {
+                ModConfig.currentTarget = null;
+                return;
+            }
             if (!ModConfig.killAuraEnabled) com.fastmod.module.PracticeAim.tick(client);
             if (ModConfig.killAuraEnabled) {
                 handleKillAura(client);
@@ -306,7 +335,7 @@ public class FastModClient implements ClientModInitializer {
 
     private LivingEntity findTarget(MinecraftClient client) {
         if (ModConfig.targetFilter == ModConfig.TargetFilter.TARGET) {
-            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive()) {
+            if (ModConfig.lockedTarget != null && ModConfig.lockedTarget.isAlive() && !CombatModules.protectedFriend(ModConfig.lockedTarget)) {
                 double dist = client.isInSingleplayer() && !(ModConfig.lockedTarget instanceof PlayerEntity)
                     ? Math.sqrt(ModConfig.lockedTarget.getBoundingBox().squaredMagnitude(client.player.getEyePos()))
                     : client.player.distanceTo(ModConfig.lockedTarget);
@@ -322,7 +351,7 @@ public class FastModClient implements ClientModInitializer {
 
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity living)) continue;
-            if (living == client.player || !living.isAlive()) continue;
+            if (living == client.player || !living.isAlive() || CombatModules.protectedFriend(living)) continue;
             if (!matchesFilter(living)) continue;
             if (client.isInSingleplayer() && !(living instanceof PlayerEntity) && !client.player.canSee(living)) continue;
 
