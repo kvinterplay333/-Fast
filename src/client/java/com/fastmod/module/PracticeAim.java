@@ -21,7 +21,10 @@ public final class PracticeAim {
     }
     private static boolean accepts(LivingEntity target) {
         if (CombatExtras.excluded(target)) return false;
-        if(target instanceof PlayerEntity p) return CombatModules.playerType(p,ModConfig.aimPlayers,ModConfig.aimUnarmored,ModConfig.aimInvisible,ModConfig.aimInvisibleUnarmored);
+        if(target instanceof PlayerEntity p) {
+            if(CombatModules.isFriend(p)) return ModConfig.aimFriends && !ModConfig.noFriendDamageEnabled;
+            return CombatModules.playerType(p,ModConfig.aimPlayers,ModConfig.aimUnarmored,ModConfig.aimInvisible,ModConfig.aimInvisibleUnarmored);
+        }
         if(target instanceof HostileEntity) return ModConfig.aimHostile;
         if(target instanceof PassiveEntity) return ModConfig.aimPassive;
         return false;

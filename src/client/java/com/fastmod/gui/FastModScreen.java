@@ -139,7 +139,7 @@ public class FastModScreen extends Screen {
                 if(drawToggle(context,mainX+12,y,panelW-24,24,"ChinaHat",ModConfig.chinaHatEnabled,mouseX,mouseY,justClicked)) ModConfig.chinaHatEnabled=!ModConfig.chinaHatEnabled;
                 y+=30;
                 int preset=drawSlider(context,mainX+12,y,panelW-24,24,"Saturation","",0,3,ModConfig.saturation,mouseX,mouseY,isMouseDown);
-                if(preset!=ModConfig.saturation) ModConfig.setSaturationPreset(preset);
+                if(preset!=ModConfig.saturation || isMouseDown && draggingSlider==sliderOrdinal-1) ModConfig.setSaturationPreset(preset);
                 if(secretUnlocked) {
                     y+=30;
                     if(drawToggle(context,mainX+12,y,panelW-24,24,"FOV Circle",ModConfig.visualsEnabled,mouseX,mouseY,justClicked)) ModConfig.visualsEnabled=!ModConfig.visualsEnabled;

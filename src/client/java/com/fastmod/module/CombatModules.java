@@ -38,7 +38,11 @@ public final class CombatModules {
     public static void recordHit() { lastHit = System.nanoTime(); }
 
     public static boolean protectedFriend(Entity entity) {
-        return ModConfig.noFriendDamageEnabled && entity instanceof PlayerEntity player
+        return ModConfig.noFriendDamageEnabled && isFriend(entity);
+    }
+
+    public static boolean isFriend(Entity entity) {
+        return entity instanceof PlayerEntity player
             && ModConfig.combatFriends.contains(player.getGameProfile().name().toLowerCase(Locale.ROOT));
     }
 
@@ -59,6 +63,13 @@ public final class CombatModules {
         return living;
     }
 
+    private static boolean triggerAccepts(LivingEntity target) {
+        if(target instanceof PlayerEntity p) {
+            if(isFriend(p)) return ModConfig.triggerFriends && !ModConfig.noFriendDamageEnabled;
+            return playerType(p,ModConfig.triggerPlayers,ModConfig.triggerUnarmored,ModConfig.triggerInvisible,ModConfig.triggerInvisibleUnarmored);
+        }
+        return ModConfig.triggerMobs && (target instanceof HostileEntity || target instanceof net.minecraft.entity.passive.PassiveEntity);
+    }
     private static boolean criticalPossible(MinecraftClient mc) {
         var p = mc.player;
         return !p.isOnGround() && p.fallDistance > 0 && !p.isClimbing()
@@ -78,7 +89,9 @@ public final class CombatModules {
         LivingEntity target = crosshair(mc);
         if (target == null) { pause(); return false; }
         if (mc.player.isUsingItem()) {
-            if (ModConfig.triggerBotEnabled && ModConfig.triggerReleaseShield && mc.player.getActiveItem().isOf(Items.SHIELD)
+            boolean shield = mc.player.getActiveItem().isOf(Items.SHIELD) && ModConfig.triggerReleaseShield;
+            boolean food = mc.player.getActiveItem().get(DataComponentTypes.FOOD)!=null && !ModConfig.triggerEatBlock;
+            if (ModConfig.triggerBotEnabled && triggerAccepts(target) && (shield || food)
                 && mc.player.getAttackCooldownProgress(.5f)>=1f && ServerTps.ready(mc.player)) {
                 mc.interactionManager.stopUsingItem(mc.player);
                 return true;
@@ -92,9 +105,7 @@ public final class CombatModules {
             pause();
             return true;
         }
-        if (!ModConfig.triggerBotEnabled
-            || (target instanceof PlayerEntity p ? !playerType(p,ModConfig.triggerPlayers,ModConfig.triggerUnarmored,ModConfig.triggerInvisible,ModConfig.triggerInvisibleUnarmored) : !ModConfig.triggerMobs)
-            || (!(target instanceof PlayerEntity) && !(target instanceof HostileEntity) && !(target instanceof net.minecraft.entity.passive.PassiveEntity))) {
+        if (!ModConfig.triggerBotEnabled || !triggerAccepts(target)) {
             pause(); return false;
         }
         if (target != triggerTarget) { triggerTarget = target; targetTicks = 0; }

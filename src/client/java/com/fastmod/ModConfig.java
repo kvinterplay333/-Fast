@@ -79,6 +79,7 @@ public class ModConfig {
     public static int targetHoldSeconds = 5;
     public static int aimHoldSeconds = 5;
     public static boolean aimPrediction = true, aimStopOnTarget = true, aimThroughWalls;
+    public static boolean aimFriends;
     public static boolean aimUnarmored = true, aimInvisible = true, aimInvisibleUnarmored = true;
     public static boolean aimHostile = true, aimPassive = false, aimPlayers = false, aimLastHitOnly = false;
     public enum AimMode { FreeAim, LegitAim, Instant360, AdvancedSmooth;
@@ -105,6 +106,7 @@ public class ModConfig {
     // --- Combat (session-only, second menu) ---
     public static boolean triggerBotEnabled, autoTotemEnabled, autoPotionEnabled, autoMaceEnabled, noFriendDamageEnabled;
     public static boolean triggerPlayers = true, triggerMobs = true, triggerWeaponOnly = true, triggerCritOnly;
+    public static boolean triggerFriends, triggerEatBlock = true;
     public static boolean triggerUnarmored = true, triggerInvisible = true, triggerInvisibleUnarmored = true, triggerSmartCrit = true, triggerReleaseShield, triggerTrack;
     public static int triggerDelayTicks = 1, totemHealth = 8, potionHealth = 10, maceMinFall = 3;
     public static boolean totemHotbarOnly, potionCombatOnly = true;
@@ -176,6 +178,7 @@ public class ModConfig {
         triggerBotEnabled = autoTotemEnabled = autoPotionEnabled = autoMaceEnabled = noFriendDamageEnabled = false;
         triggerPlayers = triggerMobs = triggerWeaponOnly = potionCombatOnly = true;
         triggerCritOnly = totemHotbarOnly = triggerReleaseShield = triggerTrack = false;
+        triggerFriends=false; triggerEatBlock=true;
         triggerUnarmored = triggerInvisible = triggerInvisibleUnarmored = triggerSmartCrit = true;
         triggerDelayTicks = 1; totemHealth = 8; potionHealth = 10; maceMinFall = 3;
         combatFriends.clear();
@@ -196,6 +199,7 @@ public class ModConfig {
         elytraMode = ElytraMode.Boost; elytraBoost = 10;
         aimRange = 4; aimFov = 60; aimSpeed = 5; targetHoldSeconds = 5;
         aimHoldSeconds = 5; aimHostile = true; aimPassive = aimPlayers = aimLastHitOnly = false;
+        aimFriends=false;
         aimPrediction = aimStopOnTarget = aimUnarmored = aimInvisible = aimInvisibleUnarmored = true; aimThroughWalls = false;
         aimMode = AimMode.AdvancedSmooth; aimPriority = AimPriority.Angle;
         attackEffectMode = 0; zoomFov = 70; zoomSmooth = 8; zoomStep = 18;

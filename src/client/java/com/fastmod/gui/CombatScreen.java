@@ -155,6 +155,7 @@ public final class CombatScreen extends Screen {
                     o.add(cycle("Mode",()->ModConfig.aimMode.ordinal(),v->ModConfig.aimMode=ModConfig.AimMode.values()[v],
                         java.util.Arrays.stream(ModConfig.AimMode.values()).map(Enum::name).toArray(String[]::new)));
                     o.add(cycle("Priority",()->ModConfig.aimPriority.ordinal(),v->ModConfig.aimPriority=ModConfig.AimPriority.values()[v],"Angle","Distance","Health"));
+                    o.add(toggle("Friends",()->ModConfig.aimFriends,()->ModConfig.aimFriends=!ModConfig.aimFriends));
                     o.add(toggle("Armored players",()->ModConfig.aimPlayers,()->ModConfig.aimPlayers=!ModConfig.aimPlayers));
                     o.add(toggle("Unarmored players",()->ModConfig.aimUnarmored,()->ModConfig.aimUnarmored=!ModConfig.aimUnarmored));
                     o.add(toggle("Invisible armored",()->ModConfig.aimInvisible,()->ModConfig.aimInvisible=!ModConfig.aimInvisible));
@@ -165,6 +166,8 @@ public final class CombatScreen extends Screen {
                     o.add(slider("Target hold",1,30,()->ModConfig.aimHoldSeconds,v->ModConfig.aimHoldSeconds=v,"s"));
                 }
                 case 19 -> {
+                    o.add(toggle("Friends",()->ModConfig.triggerFriends,()->ModConfig.triggerFriends=!ModConfig.triggerFriends));
+                    o.add(toggle("Stop while eating",()->ModConfig.triggerEatBlock,()->ModConfig.triggerEatBlock=!ModConfig.triggerEatBlock));
                     o.add(toggle("Armored players",()->ModConfig.triggerPlayers,()->ModConfig.triggerPlayers=!ModConfig.triggerPlayers));
                     o.add(toggle("Unarmored players",()->ModConfig.triggerUnarmored,()->ModConfig.triggerUnarmored=!ModConfig.triggerUnarmored));
                     o.add(toggle("Invisible armored",()->ModConfig.triggerInvisible,()->ModConfig.triggerInvisible=!ModConfig.triggerInvisible));

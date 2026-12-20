@@ -99,3 +99,5 @@ tasks.register('generateSaturationAssets') {
 }
 sourceSets.main.resources.srcDir(saturationAssets)
 tasks.named('processResources') { dependsOn 'generateSaturationAssets' }
+
+tasks.named('sourcesJar') { dependsOn 'generateSaturationAssets' }
