@@ -1,8 +1,14 @@
-# Example Mod
+# Fast 3.0 — Minecraft 26.3
 
-## Setup
+## Build and installation
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+- Minecraft **26.3**, Java **25**, Fabric Loader **0.19.5+** and Fabric API **0.168.0+26.3**.
+- Build with `./gradlew build` (on Windows `gradlew.bat build`); use the non-sources JAR in `build/libs`.
+- Put the mod and the matching Fabric API into the client's `mods` folder.
+
+This branch is based on `fast-2.0`. It retains the original Fast screens, modules, profiles, shaders and assets. The source now uses Minecraft's unobfuscated Mojang names, SDL-backed input, extracted GUI rendering and submitted world geometry. Legacy numeric Fast bindings continue to map to their original physical keys where SDL supports them.
+
+`./gradlew check` runs the landscape, world-style and input smoke checks. A launch in the actual 26.3 client is still needed to verify the visual effects, key interaction and behavior in-game.
 
 ## License
 

@@ -1,7 +1,8 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 uniform sampler2D InSampler;
-in vec2 texCoord;
-out vec4 fragColor;
+layout(location = 0) in vec2 texCoord;
+layout(location = 0) out vec4 fragColor;
 
 const float GAIN = 0.0;
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);

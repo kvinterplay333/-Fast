@@ -1,6 +1,6 @@
 package com.fastmod.module;
 
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 /** Estimate server tick rate from world-time packets, then only lengthen vanilla attack cooldown. */
 public final class ServerTps {
@@ -18,9 +18,9 @@ public final class ServerTps {
         lastWorldTick=worldTick; lastPacket=now;
     }
     public static void recordAttack() { lastAttack=System.nanoTime(); }
-    public static boolean ready(PlayerEntity p) {
+    public static boolean ready(Player p) {
         if(!CombatExtras.Module.SYNC_TPS.enabled || lastAttack==0 || !fresh()) return true;
-        return System.nanoTime()-lastAttack >= p.getAttackCooldownProgressPerTick()/tps*1_000_000_000.0;
+        return System.nanoTime()-lastAttack >= p.getCurrentItemAttackStrengthDelay()/tps*1_000_000_000.0;
     }
     private static boolean fresh() { return lastPacket!=0 && System.nanoTime()-lastPacket<15_000_000_000L; }
 }

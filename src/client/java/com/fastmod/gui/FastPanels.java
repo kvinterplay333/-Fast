@@ -1,9 +1,9 @@
 package com.fastmod.gui;
 
-import net.minecraft.client.gui.DrawContext;
-
 import static com.fastmod.gui.FastLandscape.mix;
 import static java.lang.Math.*;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Shared pixel art primitives, all coordinates in scaled GUI pixels. */
 final class FastPanels {
@@ -13,7 +13,7 @@ final class FastPanels {
             S={15,16,16,14,1,1,30}, T={31,4,4,4,4,4,4};
     private static final int[][] LETTERS={F,A,S,T};
 
-    static void frame(DrawContext c,int x,int y,int w,int h,int accent){
+    static void frame(GuiGraphicsExtractor c,int x,int y,int w,int h,int accent){
         roundBox(c,x-3,y,w+6,h+5,11,0x42030813);
         roundBox(c,x-1,y,w+2,h+2,10,0x72030813);
         roundBox(c,x,y,w,h,9,mix(0xFF34445C,accent,.16));
@@ -22,7 +22,7 @@ final class FastPanels {
     }
 
     /** A compact version of the title scenery behind the character and the pause header. */
-    static void horizon(DrawContext c,int x,int y,int w,int h,double t,int accent){
+    static void horizon(GuiGraphicsExtractor c,int x,int y,int w,int h,double t,int accent){
         int sky=mix(0xFF132049,accent,.06),mist=mix(0xFF245277,accent,.40);
         c.fillGradient(x,y,x+w,y+h,sky,mist);
         for(int i=0;i<w/6;i++){
@@ -57,7 +57,7 @@ final class FastPanels {
         }
     }
 
-    static void logo(DrawContext ctx,int cx,int cy,int s,int accent){
+    static void logo(GuiGraphicsExtractor ctx,int cx,int cy,int s,int accent){
         int x=cx-16*s,y=cy-7*s/2;
         for(int i=0;i<3;i++){
             int sx=x+(2-i)*s,sy=y+3*i*s;
@@ -70,7 +70,7 @@ final class FastPanels {
         }
     }
 
-    static void glow(DrawContext ctx,int mx,int my,int left,int top,int panelW,int panelH,int accent){
+    static void glow(GuiGraphicsExtractor ctx,int mx,int my,int left,int top,int panelW,int panelH,int accent){
         if(mx<left||my<top||mx>=left+panelW||my>=top+panelH)return;
         int r=min(49,panelW/4);
         for(int x=max(left+5,mx-r);x<min(left+panelW-5,mx+r);x+=2){
@@ -83,7 +83,7 @@ final class FastPanels {
         }
     }
 
-    static void roundBox(DrawContext c,int x,int y,int w,int h,int radius,int color){
+    static void roundBox(GuiGraphicsExtractor c,int x,int y,int w,int h,int radius,int color){
         c.fill(x,y+radius,x+w,y+h-radius,color);
         for(int i=0;i<radius;i++){
             double dy=radius-i-.5;

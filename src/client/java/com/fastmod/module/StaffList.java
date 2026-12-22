@@ -1,10 +1,10 @@
 package com.fastmod.module;
 
 import com.fastmod.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.world.GameMode;
 import java.util.*;
 import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.GameType;
 
 public final class StaffList {
     private static final Pattern ADMIN=Pattern.compile("(?iu)(?<![\\p{L}\\d_])(admin(?:istrator)?|админ(?:истратор)?|owner|владелец)(?![\\p{L}\\d_])");
@@ -19,25 +19,25 @@ public final class StaffList {
     private static int delay;
     public static List<Row> rows(){return rows;}
     public static void reset(){rows=List.of();delay=0;}
-    public static void tick(MinecraftClient client){
-        var handler=client.getNetworkHandler();
-        if(!ModConfig.staffListEnabled || handler==null || client.world==null || client.player==null){reset();return;}
+    public static void tick(Minecraft client){
+        var handler=client.getConnection();
+        if(!ModConfig.staffListEnabled || handler==null || client.level==null || client.player==null){reset();return;}
         if(delay-- > 0)return;
         delay=9;
-        var listed=new HashSet<>(handler.getListedPlayerListEntries());
+        var listed=new HashSet<>(handler.getListedOnlinePlayers());
         ArrayList<Row> result=new ArrayList<>();
-        for(var entry:handler.getPlayerList()){
+        for(var entry:handler.getOnlinePlayers()){
             var profile=entry.getProfile();
-            if(profile.id().equals(client.player.getUuid()))continue;
-            boolean gm3=entry.getGameMode()==GameMode.SPECTATOR;
+            if(profile.id().equals(client.player.getUUID()))continue;
+            boolean gm3=entry.getGameMode()==GameType.SPECTATOR;
             boolean unlisted=!listed.contains(entry);
-            var team=entry.getScoreboardTeam();
-            String tag=team==null?"":team.getPrefix().getString()+" "+team.getSuffix().getString();
-            if(entry.getDisplayName()!=null)tag+=" "+entry.getDisplayName().getString().replace(profile.name()," ");
+            var team=entry.getTeam();
+            String tag=team==null?"":team.getPlayerPrefix().getString()+" "+team.getPlayerSuffix().getString();
+            if(entry.getTabListDisplayName()!=null)tag+=" "+entry.getTabListDisplayName().getString().replace(profile.name()," ");
             tag=tag.replaceAll("§.","").toLowerCase(Locale.ROOT);
             String role=ADMIN.matcher(tag).find()?"Админ":MOD.matcher(tag).find()?"Модер":"?";
             if(role.equals("?")&&!gm3&&!unlisted)continue;
-            var player=client.world.getPlayerByUuid(profile.id());
+            var player=client.level.getPlayerByUUID(profile.id());
             int distance=player==null?-1:(int)Math.ceil(client.player.distanceTo(player));
             String v=tag.contains("[vanish: off]")?"нет":tag.contains("[vanish: on]")||tag.contains("[vanished]")?"да":"?";
             result.add(new Row(profile.name(),role,gm3,unlisted,distance,v));

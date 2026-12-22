@@ -2,11 +2,12 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.fastmod.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "client": [
     "MinecraftClientAccessor",
     "ClientPlayerInteractionManagerAccessor",
     "GameRendererSaturationMixin",
+    "CameraZoomMixin",
     "GameRendererAimMixin",
     "MouseZoomMixin",
     "HandsMixin",

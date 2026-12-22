@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Properties;
 
-/** Standalone Java 21 checks. Run with assertions enabled, see docs/world-visuals.md. */
+/** Standalone Java 25 checks. Run with assertions enabled, see docs/world-visuals.md. */
 public class WorldStyleCheck {
     public static void main(String[] args) {
         if(!WorldStyleCheck.class.desiredAssertionStatus())throw new IllegalStateException("Use java -ea");
@@ -52,8 +52,8 @@ public class WorldStyleCheck {
         damaged.setProperty("world.amount","9000");
         damaged.setProperty("world.trajectory","99");
         read(damaged);
-        assert lifetime==1 && amount==200 && trajectory==PATHS.length-1;
-        assert scene==Scene.FAST&&speed==100&&density==100&&quality==0&&kind()==Flake.LEAF;
+        assert lifetime==1 && amount==600 && trajectory==PATHS.length-1;
+        assert scene==Scene.FAST&&speed==100&&density==100&&quality==0&&kind()==Flake.STAR;
         assert mix(0xFFFFFF,0x000000,0)==0xFFFFFF;
         assert mix(0xFFFFFF,0x000000,1)==0;
         assert mix(0xFF00FF,0x00FF00,.5)==0x7F7F7F;

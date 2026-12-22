@@ -1,8 +1,8 @@
 package com.fastmod.module;
 
 import com.fastmod.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
+import com.fastmod.FastInput;
 
 /** Smooth interpolation in logarithmic focal-length space, not linear degrees. */
 public final class ScrollZoom {
@@ -10,10 +10,10 @@ public final class ScrollZoom {
     private static double target=70, currentLog;
     private static long lastTime;
 
-    private static boolean updateHeld(MinecraftClient mc) {
-        boolean active=ModConfig.zoomEnabled && mc.world!=null && mc.player!=null
-            && mc.currentScreen==null && mc.isWindowFocused()
-            && GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_C)==GLFW.GLFW_PRESS;
+    private static boolean updateHeld(Minecraft mc) {
+        boolean active=ModConfig.zoomEnabled && mc.level!=null && mc.player!=null
+            && mc.gui.screen()==null && mc.isWindowActive()
+            && FastInput.keyState(mc.getWindow().handle(),FastInput.KEY_C)==FastInput.PRESS;
         if(active && !held) target=Math.clamp(ModConfig.zoomFov,1,120);
         held=active;
         return active;
@@ -24,14 +24,14 @@ public final class ScrollZoom {
     private static double fromLog(double value) {
         return Math.toDegrees(2*Math.atan(Math.exp(value)));
     }
-    public static boolean scroll(MinecraftClient mc,double vertical) {
+    public static boolean scroll(Minecraft mc,double vertical) {
         if(!updateHeld(mc) || vertical==0 || !Double.isFinite(vertical)) return false;
         double next=toLog(target)-Math.clamp(vertical,-20,20)*Math.clamp(ModConfig.zoomStep,5,40)/100.0;
         target=Math.clamp(fromLog(next),1,120);
         return true;
     }
-    public static float fov(MinecraftClient mc,float original) {
-        if(!ModConfig.zoomEnabled || mc.world==null) { reset(); return original; }
+    public static float fov(Minecraft mc,float original) {
+        if(!ModConfig.zoomEnabled || mc.level==null) { reset(); return original; }
         boolean active=updateHeld(mc);
         long now=System.nanoTime();
         double dt=lastTime==0?.016:Math.clamp((now-lastTime)/1_000_000_000.0,0,.1);

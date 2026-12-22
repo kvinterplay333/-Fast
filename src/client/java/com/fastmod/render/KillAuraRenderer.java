@@ -1,14 +1,14 @@
 package com.fastmod.render;
 
 import com.fastmod.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.LivingEntity;
 
 public class KillAuraRenderer {
 
-    public static void render(MinecraftClient client) {
-        if (client.player == null || client.world == null) return;
+    public static void render(Minecraft client) {
+        if (client.player == null || client.level == null) return;
 
         // 1. Сектор круга KillAura строго по выбранному FOV (1 - 360°)
         if (ModConfig.visualsEnabled && ModConfig.killAuraEnabled) {
@@ -21,7 +21,7 @@ public class KillAuraRenderer {
             int points = Math.max(4, fov / 15);
 
             // Направление взгляда игрока в радианах
-            double centerAngle = Math.toRadians(client.player.getYaw() + 90.0);
+            double centerAngle = Math.toRadians(client.player.getYRot() + 90.0);
             double halfFovRad = Math.toRadians(fov / 2.0);
 
             for (int i = 0; i <= points; i++) {
@@ -31,7 +31,7 @@ public class KillAuraRenderer {
                 double x = playerX + Math.cos(angle) * radius;
                 double z = playerZ + Math.sin(angle) * radius;
 
-                client.particleManager.addParticle(ParticleTypes.WITCH, x, playerY, z, 0.0, 0.0, 0.0);
+                client.particleEngine.createParticle(ParticleTypes.WITCH, x, playerY, z, 0.0, 0.0, 0.0);
             }
         }
 
@@ -41,15 +41,15 @@ public class KillAuraRenderer {
             double tx = target.getX();
             double tz = target.getZ();
             double time = (System.currentTimeMillis() % 2000L) / 2000.0;
-            double ty = target.getY() + (Math.sin(time * Math.PI * 2.0) * 0.5 + 0.5) * target.getHeight();
-            double espRadius = target.getWidth() * 0.85;
+            double ty = target.getY() + (Math.sin(time * Math.PI * 2.0) * 0.5 + 0.5) * target.getBbHeight();
+            double espRadius = target.getBbWidth() * 0.85;
 
             for (int i = 0; i < 8; i++) {
                 double angle = (2.0 * Math.PI * i / 8.0) + (time * Math.PI * 2.0);
                 double x = tx + Math.cos(angle) * espRadius;
                 double z = tz + Math.sin(angle) * espRadius;
 
-                client.particleManager.addParticle(ParticleTypes.END_ROD, x, ty, z, 0.0, 0.0, 0.0);
+                client.particleEngine.createParticle(ParticleTypes.END_ROD, x, ty, z, 0.0, 0.0, 0.0);
             }
         }
     }

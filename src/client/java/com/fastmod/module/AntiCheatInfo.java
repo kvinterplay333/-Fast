@@ -2,7 +2,7 @@ package com.fastmod.module;
 
 import java.util.ArrayList;
 import java.util.regex.Pattern;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Labels advertised by the server, not a verification of installed plugins. */
 public final class AntiCheatInfo {
@@ -37,13 +37,13 @@ public final class AntiCheatInfo {
         return String.join(", ",hits);
     }
 
-    public static Result read(MinecraftClient client){
-        var handler=client.getNetworkHandler();
+    public static Result read(Minecraft client){
+        var handler=client.getConnection();
         if(handler==null)return new Result("Нет соединения","");
-        if(client.isInSingleplayer())return new Result("Одиночный мир","");
-        var info=client.getCurrentServerEntry();
-        String brand=names(handler.getBrand());
-        String motd=info==null || info.label==null?"":names(info.label.getString());
+        if(client.isLocalServer())return new Result("Одиночный мир","");
+        var info=client.getCurrentServer();
+        String brand=names(handler.serverBrand());
+        String motd=info==null || info.motd==null?"":names(info.motd.getString());
         if(brand.isEmpty() && motd.isEmpty())return new Result("Неизвестно","Сервер не указал название");
         String source=brand.isEmpty()?"Описание сервера":motd.isEmpty()?"Бренд сервера":"Бренд и описание";
         var found=new java.util.LinkedHashSet<String>();

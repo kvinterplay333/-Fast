@@ -1,12 +1,11 @@
 package com.fastmod.gui;
 
 import com.fastmod.render.WorldStyle;
-
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import com.fastmod.ModConfig;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+import com.fastmod.FastInput;
 
 public class FastModScreen extends Screen {
     private boolean secretUnlocked = false;
@@ -52,28 +51,27 @@ public class FastModScreen extends Screen {
     }
 
     public FastModScreen() {
-        super(Text.literal("FastMod"));
+        super(Component.literal("FastMod"));
     }
 
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        if(minecraft.options.getMenuBackgroundBlurriness()>0)context.blurBeforeThisStratum();
         context.fill(0, 0, this.width, this.height, 0x87050912);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         ACCENT=Studio.accent();
-        if(section==12&&waitingForBind<0&&GLFW.glfwGetMouseButton(client.getWindow().getHandle(),GLFW.GLFW_MOUSE_BUTTON_RIGHT)==GLFW.GLFW_PRESS){
+        if(section==12&&waitingForBind<0&&FastInput.mouseState(minecraft.getWindow().handle(),FastInput.MOUSE_BUTTON_RIGHT)==FastInput.PRESS){
             wasMouseDown=true;
             return;
         }
-        if(client.options.getMenuBackgroundBlurrinessValue()>0)context.applyBlur();
-        this.renderBackground(context, mouseX, mouseY, delta);
 
-        long window = this.client.getWindow().getHandle();
+        long window = this.minecraft.getWindow().handle();
 
         // Проверка 3 нажатий PageDown для открытия скрытого меню
-        boolean isPageDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_PAGE_DOWN) == GLFW.GLFW_PRESS;
+        boolean isPageDown = FastInput.keyState(window, FastInput.KEY_PAGE_DOWN) == FastInput.PRESS;
         if (isPageDown && !wasPageDownPressed) {
             pageDownCount++;
             if (pageDownCount >= 3) {
@@ -88,12 +86,12 @@ public class FastModScreen extends Screen {
 
         // Ожидание нажатия клавиши для бинда KillAura
         if (waitingForBind >= 0) {
-            for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
-                if (GLFW.glfwGetKeyName(key, 0) == null && key < GLFW.GLFW_KEY_ESCAPE) continue;
-                if (key == GLFW.GLFW_KEY_RIGHT_ALT || key == GLFW.GLFW_KEY_PAGE_DOWN) continue;
-                if (GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS) {
-                    if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
-                        setBind(waitingForBind, GLFW.GLFW_KEY_UNKNOWN);
+            for (int key = FastInput.KEY_SPACE; key <= FastInput.KEY_LAST; key++) {
+                if (FastInput.keyName(key, 0) == null && key < FastInput.KEY_ESCAPE) continue;
+                if (key == FastInput.KEY_RIGHT_ALT || key == FastInput.KEY_PAGE_DOWN) continue;
+                if (FastInput.keyState(window, key) == FastInput.PRESS) {
+                    if (key == FastInput.KEY_ESCAPE || key == FastInput.KEY_DELETE || key == FastInput.KEY_BACKSPACE) {
+                        setBind(waitingForBind, FastInput.KEY_UNKNOWN);
                     } else {
                         setBind(waitingForBind, key);
                     }
@@ -105,9 +103,9 @@ public class FastModScreen extends Screen {
             }
         }
 
-        boolean isMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean isMouseDown = FastInput.mouseState(window, FastInput.MOUSE_BUTTON_LEFT) == FastInput.PRESS;
         boolean justClicked = isMouseDown && !wasMouseDown;
-        boolean rightDown=GLFW.glfwGetMouseButton(window,GLFW.GLFW_MOUSE_BUTTON_RIGHT)==GLFW.GLFW_PRESS;
+        boolean rightDown=FastInput.mouseState(window,FastInput.MOUSE_BUTTON_RIGHT)==FastInput.PRESS;
         boolean rightClicked=rightDown&&!wasCombatRight;
         wasCombatRight=rightDown;
 
@@ -120,7 +118,7 @@ public class FastModScreen extends Screen {
         scale=Math.min(scale,Studio.size[6]);
         float leftEdge = Math.clamp(width*Studio.x[6]-total*scale/2,0f,Math.max(0f,width-total*scale));
         float top = Math.clamp(height*Studio.y[6]-mainH*scale/2,0f,Math.max(0f,height-mainH*scale)) + 12 * (1-ease(now-openedAt));
-        var mat = context.getMatrices();
+        var mat = context.pose();
         mat.pushMatrix();
         try {
             mat.translate(leftEdge,top);
@@ -128,8 +126,8 @@ public class FastModScreen extends Screen {
             mouseX = (int)Math.floor((mouseX-leftEdge)/scale);
             mouseY = (int)Math.floor((mouseY-top)/scale);
             int count = secretUnlocked ? NAMES.length : 7;
-            boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS;
-            boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS;
+            boolean left = FastInput.keyState(window, FastInput.KEY_LEFT) == FastInput.PRESS;
+            boolean right = FastInput.keyState(window, FastInput.KEY_RIGHT) == FastInput.PRESS;
             if (waitingForBind < 0) {
                 int current=0;
                 for(int j=0;j<count;j++)if(ORDER[j]==section)current=j;
@@ -142,7 +140,7 @@ public class FastModScreen extends Screen {
             rounded(context,1,1,total-2,mainH-2,10,0xFC10141D);
             context.fill(103,10,104,mainH-10,0xFF293342);
             for(int i=0;i<3;i++) rounded(context,14,10+i*4,15-i*4,2,1,ACCENT);
-            context.drawTextWithShadow(textRenderer,Text.literal("F A S T"),37,11,0xFFF4FAFF);
+            context.text(font,Component.literal("F A S T"),37,11,0xFFF4FAFF);
             for(int j=0;j<count;j++) {
                 int i=ORDER[j];
                 float show=j<7?1:ease(now-revealAt-(j-7)*22_000_000L);
@@ -155,7 +153,7 @@ public class FastModScreen extends Screen {
                 float focus=animate("nav"+i,section==i?1:over?.45f:0);
                 rounded(context,x,y,86,navHeight,5,alpha(0x5D53BCA9,focus*show));
                 if(section==i) rounded(context,x,y+5,2,9,1,alpha(ACCENT,show));
-                if(show>.04f) context.drawTextWithShadow(textRenderer,Text.literal(NAMES[i]),x+10,y+6,
+                if(show>.04f) context.text(font,Component.literal(NAMES[i]),x+10,y+6,
                         alpha(section==i?ACCENT:over?0xFFFFFFFF:0xFFAFBACD,show));
             }
             boolean visualsTab=section==1;
@@ -166,7 +164,7 @@ public class FastModScreen extends Screen {
 
             if(drawButton(context,76,7,19,17,"?",mouseX,mouseY,justClicked)){
                 waitingForBind=-1;
-                client.setScreen(new ModuleSearch(this,secretUnlocked));
+                minecraft.gui.setScreen(new ModuleSearch(this,secretUnlocked));
                 return;
             }
             if(mouseX<mainX) { justClicked=false; isMouseDown=false; }
@@ -213,7 +211,7 @@ public class FastModScreen extends Screen {
                 if(drawToggle(context,mainX+12,y,panelW-24,18,"Ldac",ModConfig.ldacEnabled,mouseX,mouseY,justClicked)) ModConfig.ldacEnabled=!ModConfig.ldacEnabled;
                 y+=20;
                 ModConfig.ldacDistance=drawSlider(context,mainX+12,y,panelW-24,18,"Horizon radius"," ch",1,7200,ModConfig.ldacDistance,mouseX,mouseY,isMouseDown);
-                context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+20,0xFFCFC5DF);
+                context.centeredText(font,Component.literal(com.fastmod.module.Ldac.status()),mainX+panelW/2,y+20,0xFFCFC5DF);
                 y+=31;
                 if(drawToggle(context,mainX+12,y,panelW-24,18,"Zoom",ModConfig.zoomEnabled,mouseX,mouseY,justClicked)) ModConfig.zoomEnabled=!ModConfig.zoomEnabled;
                 y+=20;
@@ -293,13 +291,13 @@ public class FastModScreen extends Screen {
                     for(int i=0;i<4;i++){
                         rounded(context,secX+12,sy,panelW-24,35,6,0xFF1B2738);
                         rounded(context,secX+19,sy+8,15,19,4,colors[i]);
-                        context.drawTextWithShadow(textRenderer,Text.literal(labels[i]),secX+42,sy+5,colors[i]);
-                        context.drawTextWithShadow(textRenderer,Text.literal(detail[i]),secX+42,sy+19,0xFFD3DFED);
+                        context.text(font,Component.literal(labels[i]),secX+42,sy+5,colors[i]);
+                        context.text(font,Component.literal(detail[i]),secX+42,sy+19,0xFFD3DFED);
                         sy+=40;
                     }
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.Safe.status()),secX+panelW/2,sy+8,ACCENT);
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal("Нужны предметы и доступная поверхность"),secX+panelW/2,sy+25,0xFFA9BECF);
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal("Нажатие Esc или смена мира прекращает сейф"),secX+panelW/2,sy+38,0xFFA9BECF);
+                    context.centeredText(font,Component.literal(com.fastmod.module.Safe.status()),secX+panelW/2,sy+8,ACCENT);
+                    context.centeredText(font,Component.literal("Нужны предметы и доступная поверхность"),secX+panelW/2,sy+25,0xFFA9BECF);
+                    context.centeredText(font,Component.literal("Нажатие Esc или смена мира прекращает сейф"),secX+panelW/2,sy+38,0xFFA9BECF);
                 } else if(page==1){
                     if(drawButton(context,secX+12,sy,panelW-24,18,interfacePage?"‹  Назад":"Интерфейс и размытие  ›",mouseX,mouseY,justClicked))interfacePage=!interfacePage;
                     sy+=21;
@@ -308,9 +306,9 @@ public class FastModScreen extends Screen {
                             if(drawToggle(context,secX+12,sy,panelW-24,19,Studio.UI_NAMES[i],Studio.ui[i],mouseX,mouseY,justClicked))Studio.ui[i]=!Studio.ui[i];
                             sy+=23;
                         }
-                        var blur=client.options.getMenuBackgroundBlurriness();
-                        int v=drawSlider(context,secX+12,sy,panelW-24,20,"Размытие меню","",0,10,blur.getValue(),mouseX,mouseY,isMouseDown);
-                        if(v!=blur.getValue()){blur.setValue(v);blurChanged=true;}
+                        var blur=minecraft.options.menuBackgroundBlurriness();
+                        int v=drawSlider(context,secX+12,sy,panelW-24,20,"Размытие меню","",0,10,blur.get(),mouseX,mouseY,isMouseDown);
+                        if(v!=blur.get()){blur.set(v);blurChanged=true;}
                     }else{
                     for(int i=0;i<Studio.FEATURES.length;i++){
                         if(!Studio.persistent(i+19)||WorldStyle.Effect.find(Studio.FEATURES[i])!=null)continue;
@@ -326,7 +324,7 @@ public class FastModScreen extends Screen {
                     }
                 } else if(page==5){
                     for(String line:new String[]{"Открой чат и зажми левый Alt","ЛКМ на метке — перемещение","Удерживай ЛКМ и = или - для размера","Руки настраиваются отдельно","Включи Custom Hands в Studio","GUI — положение окна настроек"}){
-                        context.drawCenteredTextWithShadow(textRenderer,Text.literal(line),secX+panelW/2,sy+6,0xFFCFDFEB);
+                        context.centeredText(font,Component.literal(line),secX+panelW/2,sy+6,0xFFCFDFEB);
                         sy+=24;
                     }
                     if(drawButton(context,secX+12,sy,panelW-24,21,"Сбросить расположение",mouseX,mouseY,justClicked))Studio.reset();
@@ -338,8 +336,8 @@ public class FastModScreen extends Screen {
                         profileStatus=Studio.write(Studio.slot+1)?"Сохранено":"Ошибка записи";
                     if(drawButton(context,secX+12,sy+56,panelW-24,22,"Загрузить",mouseX,mouseY,justClicked))
                         profileStatus=Studio.read(Studio.slot+1)?"Загружено":"Нет данных";
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal("Только настройки обычного меню"),secX+panelW/2,sy+96,ACCENT);
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal(profileStatus),secX+panelW/2,sy+118,ACCENT);
+                    context.centeredText(font,Component.literal("Только настройки обычного меню"),secX+panelW/2,sy+96,ACCENT);
+                    context.centeredText(font,Component.literal(profileStatus),secX+panelW/2,sy+118,ACCENT);
                 } else if (page == 2) {
                     if (drawButton(context,secX+12,sy,panelW-24,18,ModConfig.parkourSmart ? "Smart" : "Classic",mouseX,mouseY,justClicked)) ModConfig.parkourSmart = !ModConfig.parkourSmart;
                     sy += 22;
@@ -375,7 +373,7 @@ public class FastModScreen extends Screen {
                     sy+=24;
                     if(drawToggle(context,secX+12,sy,panelW-24,22,"BlockESP",ModConfig.blockEspEnabled,mouseX,mouseY,justClicked)) ModConfig.blockEspEnabled=!ModConfig.blockEspEnabled;
                     sy+=24;
-                    if(drawButton(context,secX+12,sy,panelW-24,20,"Blocks ("+ModConfig.espBlocks.size()+")",mouseX,mouseY,justClicked)) { wasMouseDown=true; client.setScreen(new BlockPickerScreen(this)); return; }
+                    if(drawButton(context,secX+12,sy,panelW-24,20,"Blocks ("+ModConfig.espBlocks.size()+")",mouseX,mouseY,justClicked)) { wasMouseDown=true; minecraft.gui.setScreen(new BlockPickerScreen(this)); return; }
                     sy+=22;
                     ModConfig.blockEspRadius=drawSlider(context,secX+12,sy,panelW-24,20,"Scan radius","",4,32,ModConfig.blockEspRadius,mouseX,mouseY,isMouseDown);
                     sy+=24;
@@ -398,32 +396,32 @@ public class FastModScreen extends Screen {
                     }
                     sy+=24;
                     if(drawButton(context,secX+12,sy,panelW-24,19,"Clear · 2nd menu",mouseX,mouseY,justClicked)){
-                        com.fastmod.FastModClient.clearSecondary(client);
+                        com.fastmod.FastModClient.clearSecondary(minecraft);
                         waitingForBind=-1;staffPage=0;antiCheat=null;nextCheck=0;
                     }
                     sy+=23;
                     if(showAntiCheat){
                         if(antiCheat==null || nextCheck==0 || now>=nextCheck){
-                            antiCheat=com.fastmod.module.AntiCheatInfo.read(client);
+                            antiCheat=com.fastmod.module.AntiCheatInfo.read(minecraft);
                             nextCheck=now+1_000_000_000L;
                         }
                         rounded(context,secX+12,sy,panelW-24,78,7,0xFF1B2738);
                         int cx=secX+panelW/2;
-                        context.drawCenteredTextWithShadow(textRenderer,Text.literal("Упоминания античита"),cx,sy+10,0xFFCAD7EB);
-                        context.drawCenteredTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(antiCheat.names(),212)),cx,sy+32,ACCENT);
-                        context.drawCenteredTextWithShadow(textRenderer,Text.literal(antiCheat.source()),cx,sy+54,0xFFCAD7EB);
-                        context.drawCenteredTextWithShadow(textRenderer,Text.literal("Только открытые данные сервера"),cx,sy+96,0xFFCAD7EB);
-                        context.drawCenteredTextWithShadow(textRenderer,Text.literal("Установка плагина не подтверждена"),cx,sy+111,0xFFCAD7EB);
+                        context.centeredText(font,Component.literal("Упоминания античита"),cx,sy+10,0xFFCAD7EB);
+                        context.centeredText(font,Component.literal(font.plainSubstrByWidth(antiCheat.names(),212)),cx,sy+32,ACCENT);
+                        context.centeredText(font,Component.literal(antiCheat.source()),cx,sy+54,0xFFCAD7EB);
+                        context.centeredText(font,Component.literal("Только открытые данные сервера"),cx,sy+96,0xFFCAD7EB);
+                        context.centeredText(font,Component.literal("Установка плагина не подтверждена"),cx,sy+111,0xFFCAD7EB);
                     }else{
                     if(drawToggle(context,secX+12,sy,panelW-24,22,"StaffList",ModConfig.staffListEnabled,mouseX,mouseY,justClicked)) ModConfig.staffListEnabled=!ModConfig.staffListEnabled;
                     sy+=24;
                     if(drawToggle(context,secX+12,sy,panelW-24,20,"Staff HUD",Studio.enabled[9],mouseX,mouseY,justClicked))Studio.enabled[9]=!Studio.enabled[9];
                     sy+=24;
-                    if(drawToggle(context,secX+12,sy,panelW-24,20,"TrollingStaff",com.fastmod.module.TrollingStaff.enabled(),mouseX,mouseY,justClicked)) com.fastmod.module.TrollingStaff.toggle(client);
+                    if(drawToggle(context,secX+12,sy,panelW-24,20,"TrollingStaff",com.fastmod.module.TrollingStaff.enabled(),mouseX,mouseY,justClicked)) com.fastmod.module.TrollingStaff.toggle(minecraft);
                     sy+=23;
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal(com.fastmod.module.TrollingStaff.status()),secX+panelW/2,sy,0xFFCFC5DF);
+                    context.centeredText(font,Component.literal(com.fastmod.module.TrollingStaff.status()),secX+panelW/2,sy,0xFFCFC5DF);
                     sy+=13;
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal("Рядом ≤32 м · V: ваниш · ? неизвестно"),secX+panelW/2,sy,0xFFCFC5DF);
+                    context.centeredText(font,Component.literal("Рядом ≤32 м · V: ваниш · ? неизвестно"),secX+panelW/2,sy,0xFFCFC5DF);
                     sy+=16;
                     var rows=com.fastmod.module.StaffList.rows();
                     int pages=Math.max(1,(rows.size()+3)/4);
@@ -431,17 +429,17 @@ public class FastModScreen extends Screen {
                     for(int n=staffPage*4;n<Math.min(rows.size(),staffPage*4+4);n++){
                         var row=rows.get(n);
                         rounded(context,secX+12,sy,panelW-24,17,4,0xFF292532);
-                        String name=textRenderer.trimToWidth(row.role()+" "+row.name(),Math.max(20,panelW-36-textRenderer.getWidth(row.status())));
-                        context.drawTextWithShadow(textRenderer,Text.literal(name),secX+16,sy+4,0xFFFFFFFF);
+                        String name=font.plainSubstrByWidth(row.role()+" "+row.name(),Math.max(20,panelW-36-font.width(row.status())));
+                        context.text(font,Component.literal(name),secX+16,sy+4,0xFFFFFFFF);
                         String status=row.status();
-                        context.drawTextWithShadow(textRenderer,Text.literal(status),secX+panelW-16-textRenderer.getWidth(status),sy+4,row.spectator()?ACCENT:0xFFFFC276);
+                        context.text(font,Component.literal(status),secX+panelW-16-font.width(status),sy+4,row.spectator()?ACCENT:0xFFFFC276);
                         sy+=19;
                     }
-                    if(rows.isEmpty()) context.drawCenteredTextWithShadow(textRenderer,Text.literal(ModConfig.staffListEnabled?"Нет совпадений":"Выключено"),secX+panelW/2,sy+8,0xFFCFC5DF);
+                    if(rows.isEmpty()) context.centeredText(font,Component.literal(ModConfig.staffListEnabled?"Нет совпадений":"Выключено"),secX+panelW/2,sy+8,0xFFCFC5DF);
                     int foot=secY+secretH-26;
                     if(drawButton(context,secX+12,foot,26,18,"<",mouseX,mouseY,justClicked)) staffPage=Math.max(0,staffPage-1);
                     if(drawButton(context,secX+panelW-38,foot,26,18,">",mouseX,mouseY,justClicked)) staffPage=Math.min(pages-1,staffPage+1);
-                    context.drawCenteredTextWithShadow(textRenderer,Text.literal((staffPage+1)+"/"+pages+" | "+rows.size()),secX+panelW/2,foot+5,0xFFCFC5DF);
+                    context.centeredText(font,Component.literal((staffPage+1)+"/"+pages+" | "+rows.size()),secX+panelW/2,foot+5,0xFFCFC5DF);
                     }
                 } else {
                     if(drawToggle(context,secX+12,sy,panelW-24,20,"AimAssist",ModConfig.aimAssistEnabled,mouseX,mouseY,justClicked)) ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled;
@@ -472,12 +470,12 @@ public class FastModScreen extends Screen {
         } finally {
             mat.popMatrix();
         }
-        if(justClicked && Studio.enabled[7])client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK,1.15f));
-        wasMouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        if(justClicked && Studio.enabled[7])minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK,1.15f));
+        wasMouseDown = FastInput.mouseState(window, FastInput.MOUSE_BUTTON_LEFT) == FastInput.PRESS;
     }
 
     private static final String[] WORLD_TABS={"Небо","Мир","След","Вид","Частицы"};
-    private void worldPanel(DrawContext c,int left,int top,int mx,int my,boolean click,boolean down,long now){
+    private void worldPanel(GuiGraphicsExtractor c,int left,int top,int mx,int my,boolean click,boolean down,long now){
         int x=left+12,y=top+9,w=226;
         var scene=WorldStyle.scene;
         WorldPreview.draw(c,x,y,scene,now);
@@ -490,7 +488,7 @@ public class FastModScreen extends Screen {
             scene=WorldStyle.scene;
         }
         rounded(c,x+64,y+17,98,23,7,0xCC0D1321);
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal(scene.title),x+113,y+25,0xFFF9FCFF);
+        c.centeredText(font,Component.literal(scene.title),x+113,y+25,0xFFF9FCFF);
         for(int i=0;i<WorldStyle.SCENES.length;i++){
             int dot=x+(226-WorldStyle.SCENES.length*8)/2+i*8;
             rounded(c,dot,y+48,6,3,1,i==scene.ordinal()?0xFF000000|scene.a:0x91E1E9FF);
@@ -502,7 +500,7 @@ public class FastModScreen extends Screen {
             boolean over=hit(tx,y,tw,18,mx,my);
             if(over&&click){worldTab=i;waitingForBind=-1;}
             rounded(c,tx,y,tw,18,4,worldTab==i?0xFF304454:over?0xFF29394B:0xFF1B2330);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal(WORLD_TABS[i]),tx+tw/2,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
+            c.centeredText(font,Component.literal(WORLD_TABS[i]),tx+tw/2,y+5,worldTab==i?ACCENT:0xFFB7C7DA);
         }
         y+=22;
         group=40+worldTab;
@@ -560,10 +558,10 @@ public class FastModScreen extends Screen {
         String hint=waitingForBind>=0?"Клавиша или Delete для сброса":
             !WorldStyle.on(WorldStyle.Effect.WORLD)?"Эффекты выключены  ·  вкладка Небо":
             WorldStyle.intensity==0?"Яркость 0%  ·  вкладка Вид":"Удерживай ПКМ для просмотра";
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal(hint),x+w/2,top+286,0xFFA9BECF);
+        c.centeredText(font,Component.literal(hint),x+w/2,top+286,0xFFA9BECF);
     }
 
-    private void particlePreview(DrawContext c,int x,int y,long now){
+    private void particlePreview(GuiGraphicsExtractor c,int x,int y,long now){
         int n=(WorldStyle.amount+3)/4;
         double clock=now*1e-9;
         for(int i=0;i<n;i++){
@@ -603,13 +601,13 @@ public class FastModScreen extends Screen {
 
     @Override
     public void removed() {
-        if(blurChanged){client.options.write();blurChanged=false;}
+        if(blurChanged){minecraft.options.save();blurChanged=false;}
         ModConfig.save();
         Studio.save();
         super.removed();
     }
 
-    private void rounded(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+    private void rounded(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int r, int color) {
         if(w <= 0 || h <= 0) return;
         r = Math.max(0, Math.min(r, Math.min(w,h)/2));
         if(r == 0) { ctx.fill(x,y,x+w,y+h,color); return; }
@@ -642,7 +640,7 @@ public class FastModScreen extends Screen {
         return next;
     }
 
-    private void spotlight(DrawContext ctx,int mx,int my,int w,int h) {
+    private void spotlight(GuiGraphicsExtractor ctx,int mx,int my,int w,int h) {
         if(!hit(0,0,w,h,mx,my)) return;
         // Nested translucent discs, clipped to the rounded window.
         for(int r=46;r>=4;r-=3) {
@@ -658,12 +656,12 @@ public class FastModScreen extends Screen {
         }
     }
 
-    private void drawGlassPanel(DrawContext ctx,int x,int y,int w,int h,String title) {
-        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(title),x+w/2,y+10,0xFFF4EFFB);
+    private void drawGlassPanel(GuiGraphicsExtractor ctx,int x,int y,int w,int h,String title) {
+        ctx.centeredText(font,Component.literal(title),x+w/2,y+10,0xFFF4EFFB);
         ctx.fill(x+12,y+25,x+w-12,y+26,0xFF293342);
     }
 
-    private void drawCombat(DrawContext c,int x,int y,int w,int mx,int my,boolean click,boolean down,boolean rightClick) {
+    private void drawCombat(GuiGraphicsExtractor c,int x,int y,int w,int mx,int my,boolean click,boolean down,boolean rightClick) {
         var entries=CombatMenuOptions.ENTRIES;
         int left=x+12, width=w-24, top=y+32, footer=y+278;
         if(combatSelected<0) {
@@ -682,14 +680,14 @@ public class FastModScreen extends Screen {
             }
             if(drawButton(c,left,footer,26,18,"<",mx,my,click))combatPage=Math.max(0,combatPage-1);
             if(drawButton(c,left+width-26,footer,26,18,">",mx,my,click))combatPage=Math.min(pages-1,combatPage+1);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal("Combat "+(combatPage+1)+"/"+pages),x+w/2,footer+5,ACCENT);
+            c.centeredText(font,Component.literal("Combat "+(combatPage+1)+"/"+pages),x+w/2,footer+5,ACCENT);
             return;
         }
         var e=entries.get(combatSelected);
         if(drawButton(c,left,top,54,18,"‹ Back",mx,my,click)) {
             combatSelected=-1; waitingForBind=-1; return;
         }
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal(e.name()),left+(width+54)/2,top+5,ACCENT);
+        c.centeredText(font,Component.literal(e.name()),left+(width+54)/2,top+5,ACCENT);
         var options=CombatMenuOptions.options(e);
         int pages=Math.max(1,(options.size()+9-1)/9);
         combatSettingsPage=Math.clamp(combatSettingsPage,0,pages-1);
@@ -715,10 +713,10 @@ public class FastModScreen extends Screen {
         }
         if(drawButton(c,left,footer,26,18,"<",mx,my,click))combatSettingsPage=Math.max(0,combatSettingsPage-1);
         if(drawButton(c,left+width-26,footer,26,18,">",mx,my,click))combatSettingsPage=Math.min(pages-1,combatSettingsPage+1);
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal((combatSettingsPage+1)+"/"+pages),x+w/2,footer+5,ACCENT);
+        c.centeredText(font,Component.literal((combatSettingsPage+1)+"/"+pages),x+w/2,footer+5,ACCENT);
     }
 
-    private int keyChip(DrawContext ctx,int x,int y,int w,int h,String label,int mx,int my,boolean click){
+    private int keyChip(GuiGraphicsExtractor ctx,int x,int y,int w,int h,String label,int mx,int my,boolean click){
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++){
             if(!label.equals(ModConfig.BIND_NAMES[i]))continue;
             int k=ModConfig.getBind(i);
@@ -730,25 +728,25 @@ public class FastModScreen extends Screen {
             ctx.fill(bx+5,by+5,bx+17,by+12,0xFF162333);
             for(int j=0;j<4;j++)ctx.fill(bx+6+j*3,by+6,bx+7+j*3,by+8,ACCENT);
             ctx.fill(bx+7,by+10,bx+15,by+11,ACCENT);
-            ctx.drawTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(key,60)),bx+21,by+4,ACCENT);
+            ctx.text(font,Component.literal(font.plainSubstrByWidth(key,60)),bx+21,by+4,ACCENT);
             if(over&&click)waitingForBind=waitingForBind==i?-1:i;
             return w-88;
         }
         return w;
     }
 
-    private boolean drawToggle(DrawContext ctx,int x,int y,int w,int h,String label,boolean enabled,int mx,int my,boolean clicked) {
+    private boolean drawToggle(GuiGraphicsExtractor ctx,int x,int y,int w,int h,String label,boolean enabled,int mx,int my,boolean clicked) {
         w=keyChip(ctx,x,y,w,h,label,mx,my,clicked);
         boolean hover=hit(x,y,w,h,mx,my);
         rounded(ctx,x,y,w,h,5,hover?0xFF2C3949:0xFF1B2330);
         var effect=WorldStyle.Effect.find(label);
-        Text caption=switch(label){
-            case "dropEquipment" -> Text.translatable("fastmod.drop.option");
-            case "Inventory GUI" -> Text.translatable("fastmod.studio.inventory");
-            case "Pause GUI" -> Text.translatable("fastmod.studio.pause");
-            default -> Text.literal(effect==null?label:effect.label);
+        Component caption=switch(label){
+            case "dropEquipment" -> Component.translatable("fastmod.drop.option");
+            case "Inventory GUI" -> Component.translatable("fastmod.studio.inventory");
+            case "Pause GUI" -> Component.translatable("fastmod.studio.pause");
+            default -> Component.literal(effect==null?label:effect.label);
         };
-        ctx.drawTextWithShadow(textRenderer,caption,x+8,y+(h-8)/2,0xFFF1ECF7);
+        ctx.text(font,caption,x+8,y+(h-8)/2,0xFFF1ECF7);
         int tx=x+w-32, ty=y+(h-12)/2;
         float on=animate("toggle"+group+label,enabled?1:0);
         rounded(ctx,tx,ty,24,12,6,0xFF404B5E);
@@ -757,14 +755,14 @@ public class FastModScreen extends Screen {
         return hover&&clicked;
     }
 
-    private boolean drawButton(DrawContext ctx,int x,int y,int w,int h,String text,int mx,int my,boolean clicked) {
+    private boolean drawButton(GuiGraphicsExtractor ctx,int x,int y,int w,int h,String text,int mx,int my,boolean clicked) {
         boolean hover=hit(x,y,w,h,mx,my);
         rounded(ctx,x,y,w,h,5,hover?0xFF314355:0xFF222D3D);
-        ctx.drawCenteredTextWithShadow(textRenderer,Text.literal(text),x+w/2,y+(h-8)/2,0xFFE9E2F3);
+        ctx.centeredText(font,Component.literal(text),x+w/2,y+(h-8)/2,0xFFE9E2F3);
         return hover&&clicked;
     }
 
-    private int drawSlider(DrawContext ctx,int x,int y,int w,int h,String label,String suffix,int min,int max,int value,int mx,int my,boolean mouseDown) {
+    private int drawSlider(GuiGraphicsExtractor ctx,int x,int y,int w,int h,String label,String suffix,int min,int max,int value,int mx,int my,boolean mouseDown) {
         w=keyChip(ctx,x,y,w,h,label,mx,my,mouseDown&&!wasMouseDown);
         int result=Math.max(min,Math.min(max,value));
         int trackX=x+6, trackW=Math.max(1,w-12);
@@ -774,8 +772,8 @@ public class FastModScreen extends Screen {
         }
         rounded(ctx,x,y,w,h,5,0xFF191F2B);
         String val=result+suffix;
-        ctx.drawTextWithShadow(textRenderer,Text.literal(label),x+6,y+2,0xFFCFC5DF);
-        ctx.drawTextWithShadow(textRenderer,Text.literal(val),x+w-6-textRenderer.getWidth(val),y+2,ACCENT);
+        ctx.text(font,Component.literal(label),x+6,y+2,0xFFCFC5DF);
+        ctx.text(font,Component.literal(val),x+w-6-font.width(val),y+2,ACCENT);
         int ty=y+h-5, fill=(int)Math.round(trackW*animate("slider"+group+x+label,(float)(result-min)/(max-min)));
         rounded(ctx,trackX,ty,trackW,3,1,0xFF39475C);
         if(fill>0) rounded(ctx,trackX,ty,fill,3,1,ACCENT);
@@ -784,14 +782,14 @@ public class FastModScreen extends Screen {
     }
 
     private String getKeyName(int key) {
-        if (key == GLFW.GLFW_KEY_UNKNOWN) return "НЕТ";
-        String name = GLFW.glfwGetKeyName(key, 0);
+        if (key == FastInput.KEY_UNKNOWN) return "НЕТ";
+        String name = FastInput.keyName(key, 0);
         if(name!=null)return name.toUpperCase(java.util.Locale.ROOT);
-        return net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString();
+        return com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
     }
 
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 }

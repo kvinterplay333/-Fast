@@ -1,31 +1,31 @@
 package com.fastmod.gui;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.PressableWidget;
-
 import static com.fastmod.gui.FastLandscape.mix;
 import static com.fastmod.gui.FastPanels.*;
 import static java.lang.Math.*;
 
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
+
 /** A skin for existing list buttons and the two small chest controls. */
 public final class FastActionButton implements FastButtonSkin {
     public static final int NORMAL=0, PRIMARY=1, DELETE=2, STORE=3, TAKE=4;
-    private final PressableWidget button;
-    private final TextRenderer font;
+    private final AbstractButton button;
+    private final Font font;
     private long last;
     private double hover,clock;
 
-    private FastActionButton(PressableWidget button,TextRenderer font){
+    private FastActionButton(AbstractButton button,Font font){
         this.button=button;
         this.font=font;
     }
 
-    public static void attach(PressableWidget button,TextRenderer font,int style){
+    public static void attach(AbstractButton button,Font font,int style){
         ((Target)(Object)button).fastmod$attach(new FastActionButton(button,font),style);
     }
 
-    @Override public void drawButton(DrawContext c,int style){
+    @Override public void drawButton(GuiGraphicsExtractor c,int style){
         long now=System.nanoTime();
         double dt=last==0?0:min(.08,(now-last)*1e-9);
         last=now;
@@ -39,7 +39,7 @@ public final class FastActionButton implements FastButtonSkin {
         int ink=button.active?mix(PAPER,accent,min(1,strength*2+hover)):0xFF8493A8;
         roundBox(c,x,y,w,h,5,mix(0xFF2C394F,accent,button.isFocused()?1:strength+hover*.67));
         roundBox(c,x+1,y+1,w-2,h-2,4,mix(0xFF151E2F,accent,.45*strength+hover*.15));
-        int tw=font.getWidth(button.getMessage());
+        int tw=font.width(button.getMessage());
         if(transfer && (tw+18<=w || tw+6>w)){
             int dir=style==STORE?-1:1;
             boolean textFits=tw+18<=w;
@@ -50,16 +50,16 @@ public final class FastActionButton implements FastButtonSkin {
                 c.fill(cx-i,py,cx-i+1,py+1,accent);
                 c.fill(cx+i,py,cx+i+1,py+1,accent);
             }
-            if(textFits)c.drawTextWithShadow(font,button.getMessage(),cx+9,cy-4,ink);
+            if(textFits)c.text(font,button.getMessage(),cx+9,cy-4,ink);
             return;
         }
         if(tw<=w-6){
-            c.drawCenteredTextWithShadow(font,button.getMessage(),x+w/2,cy-4,ink);
+            c.centeredText(font,button.getMessage(),x+w/2,cy-4,ink);
             return;
         }
         int shift=(int)round((tw-w+8)*(.5-.5*cos(clock*1.6)));
         c.enableScissor(x+4,y,x+w-4,y+h);
-        try{c.drawTextWithShadow(font,button.getMessage(),x+4-shift,cy-4,ink);}
+        try{c.text(font,button.getMessage(),x+4-shift,cy-4,ink);}
         finally{c.disableScissor();}
     }
 }

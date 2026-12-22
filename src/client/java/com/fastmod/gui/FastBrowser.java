@@ -1,23 +1,23 @@
 package com.fastmod.gui;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.option.GameOptionsScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.pack.PackScreen;
-import net.minecraft.client.gui.screen.world.CreateWorldScreen;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.DisconnectedScreen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.Widget;
-import net.minecraft.client.gui.widget.EntryListWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.layouts.LayoutElement;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 import static com.fastmod.gui.FastLandscape.mix;
 import static com.fastmod.gui.FastPanels.*;
@@ -30,25 +30,25 @@ public final class FastBrowser {
     }
 
     private final FastBackdrop backdrop;
-    private final EntryListWidget<?> list;
-    private TextFieldWidget search;
+    private final AbstractSelectionList<?> list;
+    private EditBox search;
     private long last;
     private double time;
     private int accent;
 
     public static boolean settings(Screen s){
-        if(s instanceof PackScreen)return Studio.ui[Studio.PACKS];
-        return Studio.ui[Studio.SETTINGS] && (s instanceof GameOptionsScreen || s instanceof OptionsScreen
+        if(s instanceof PackSelectionScreen)return Studio.ui[Studio.PACKS];
+        return Studio.ui[Studio.SETTINGS] && (s instanceof OptionsSubScreen || s instanceof OptionsScreen
                 || s instanceof CreateWorldScreen || s instanceof ConfirmScreen
                 || s instanceof DisconnectedScreen || s instanceof ConnectScreen);
     }
 
-    public static void install(MinecraftClient client,Screen screen,int w,int h){
+    public static void install(Minecraft client,Screen screen,int w,int h){
         if(settings(screen)){
             FastBackdrop sky=new FastBackdrop(client,"fast_settings");
-            java.util.List<EntryListWidget<?>> lists=new java.util.ArrayList<>();
+            java.util.List<AbstractSelectionList<?>> lists=new java.util.ArrayList<>();
             for(var element:screen.children()){
-                if(element instanceof EntryListWidget<?> entries){
+                if(element instanceof AbstractSelectionList<?> entries){
                     lists.add(entries);
                     new FastBrowser(client,screen,entries);
                 }
@@ -57,8 +57,8 @@ public final class FastBrowser {
                 int width=s.width,height=s.height;
                 if(width<100||height<80)return;
                 long now=System.nanoTime();
-                if(client.world==null){
-                    double speed=client.options.getPanoramaSpeed().getValue();
+                if(client.level==null){
+                    double speed=client.options.panoramaSpeed().get();
                     sky.draw(c,width,height,min(320,width-30),now,speed,now*1e-9*speed);
                 }
                 c.fillGradient(0,0,width,height,0xC30B1120,0x95111E32);
@@ -77,9 +77,9 @@ public final class FastBrowser {
             return;
         }
         if(!Studio.enabled[Studio.TITLE] || !(screen instanceof SelectWorldScreen
-                || screen instanceof MultiplayerScreen))return;
+                || screen instanceof JoinMultiplayerScreen))return;
         for(var element:screen.children()){
-            if(!(element instanceof EntryListWidget<?> entries))continue;
+            if(!(element instanceof AbstractSelectionList<?> entries))continue;
             FastBrowser theme=new FastBrowser(client,screen,entries);
             ScreenEvents.afterBackground(screen).register(theme::draw);
             ScreenEvents.remove(screen).register(removed->theme.backdrop.release());
@@ -87,32 +87,32 @@ public final class FastBrowser {
         }
     }
 
-    private FastBrowser(MinecraftClient client,Screen screen,EntryListWidget<?> entries){
+    private FastBrowser(Minecraft client,Screen screen,AbstractSelectionList<?> entries){
         backdrop=new FastBackdrop(client,"fast_browser");
         list=entries;
         accent=Studio.accent();
         ((Target)(Object)list).fastmod$styleList(this);
         for(var element:screen.children()){
-            if(element instanceof TextFieldWidget field){
+            if(element instanceof EditBox field){
                 search=field;
-                search.setEditableColor(PAPER);
+                search.setTextColor(PAPER);
             }
-            if(!(element instanceof ButtonWidget b) || b.getWidth()<40)continue;
-            String key=b.getMessage().getContent() instanceof TranslatableTextContent t?t.getKey():"";
+            if(!(element instanceof Button b) || b.getWidth()<40)continue;
+            String key=b.getMessage().getContents() instanceof TranslatableContents t?t.getKey():"";
             int style=switch(key){
                 case "selectWorld.select","selectServer.select" -> FastActionButton.PRIMARY;
                 case "selectWorld.delete","selectServer.delete","gui.delete" -> FastActionButton.DELETE;
                 default -> FastActionButton.NORMAL;
             };
-            FastActionButton.attach(b,client.textRenderer,style);
+            FastActionButton.attach(b,client.font,style);
         }
     }
 
-    private void draw(Screen screen,DrawContext c,int mx,int my,float delta){
+    private void draw(Screen screen,GuiGraphicsExtractor c,int mx,int my,float delta){
         int w=screen.width,h=screen.height;
         if(w<=0 || h<=0)return;
         long now=System.nanoTime();
-        double speed=MinecraftClient.getInstance().options.getPanoramaSpeed().getValue();
+        double speed=Minecraft.getInstance().options.panoramaSpeed().get();
         if(last!=0)time+=min(.08,(now-last)*1e-9)*speed;
         last=now;
         int top=list.getY(),bottom=list.getBottom();
@@ -137,10 +137,10 @@ public final class FastBrowser {
         glow(c,mx,my,0,0,w,h,accent);
     }
 
-    public void row(DrawContext c,Widget entry,int mx,int my){
+    public void row(GuiGraphicsExtractor c,LayoutElement entry,int mx,int my){
         int x=entry.getX(),y=entry.getY(),w=entry.getWidth(),h=entry.getHeight();
         if(h<14||w<40)return;
-        boolean selected=list.getSelectedOrNull()==entry;
+        boolean selected=list.getSelected()==entry;
         boolean hot=mx>=x && mx<x+w && my>=y && my<y+h && my>=list.getY() && my<list.getBottom();
         int edge=selected?accent:hot?mix(0xFF344D65,accent,.38):0xFF2C394E;
         roundBox(c,x-2,y,w+4,h-1,5,edge);

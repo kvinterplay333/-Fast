@@ -1,8 +1,6 @@
 package com.fastmod;
 
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
-
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -77,11 +75,11 @@ public class DiscordRpcManager {
 
             JsonObject assets = new JsonObject();
             assets.addProperty("large_image", "logo");
-            assets.addProperty("large_text", "FastMod 1.21.11");
+            assets.addProperty("large_text", "FastMod 3.0 • 26.3");
 
             JsonObject activity = new JsonObject();
             activity.addProperty("details", details);
-            activity.addProperty("state", "Minecraft 1.21.11");
+            activity.addProperty("state", "Minecraft 26.3");
             activity.add("timestamps", timestamps);
             activity.add("assets", assets);
 

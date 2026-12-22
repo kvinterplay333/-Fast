@@ -1,12 +1,12 @@
 package com.fastmod.module;
 
 import com.fastmod.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 
 public final class PracticeAim {
     private static LivingEntity lastHit, selected;
@@ -21,22 +21,22 @@ public final class PracticeAim {
     }
     private static boolean accepts(LivingEntity target) {
         if(CombatExtras.excluded(target)) return false;
-        if(target instanceof PlayerEntity p) {
+        if(target instanceof Player p) {
             if(CombatModules.isFriend(p)) return ModConfig.aimFriends&&!ModConfig.noFriendDamageEnabled;
             return CombatModules.playerType(p,ModConfig.aimPlayers,ModConfig.aimUnarmored,ModConfig.aimInvisible,ModConfig.aimInvisibleUnarmored);
         }
-        if(target instanceof HostileEntity) return ModConfig.aimHostile;
-        if(target instanceof PassiveEntity) return ModConfig.aimPassive;
+        if(target instanceof Monster) return ModConfig.aimHostile;
+        if(target instanceof AgeableMob) return ModConfig.aimPassive;
         return false;
     }
     private static boolean enabled() {
         return ModConfig.aimAssistEnabled;
     }
 
-    private static boolean active(MinecraftClient client) {
+    private static boolean active(Minecraft client) {
         return enabled()
-                && client.player != null && client.world != null && client.currentScreen == null
-                && !client.isPaused() && client.isWindowFocused() && client.getCameraEntity() == client.player
+                && client.player != null && client.level != null && client.gui.screen() == null
+                && !client.isPaused() && client.isWindowActive() && client.getCameraEntity() == client.player
                 && client.player.isAlive() && !client.player.isSpectator() && !client.player.isUsingItem();
     }
 
@@ -49,14 +49,14 @@ public final class PracticeAim {
         previousMode = ModConfig.aimMode;
     }
 
-    public static void tick(MinecraftClient client) {
+    public static void tick(Minecraft client) {
         if (!enabled()) { reset(); return; }
         if (!active(client)) {
             select(null);
             return;
         }
         var p = client.player;
-        if (lastHit != null && (!lastHit.isAlive() || lastHit.getEntityWorld() != client.world
+        if (lastHit != null && (!lastHit.isAlive() || lastHit.level() != client.level
                 || System.nanoTime() - hitAt >= ModConfig.aimHoldSeconds * 1_000_000_000L)) {
             lastHit = null;
         }
@@ -67,18 +67,18 @@ public final class PracticeAim {
 
         LivingEntity chosen = null;
         double best = Double.POSITIVE_INFINITY;
-        var eye = p.getEyePos();
-        for (var entity : client.world.getEntities()) {
+        var eye = p.getEyePosition();
+        for (var entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity mob) || mob == p || !mob.isAlive() || mob.isRemoved()
-                    || mob.isSpectator() || !mob.canHit() || !accepts(mob)) continue;
+                    || mob.isSpectator() || !mob.isPickable() || !accepts(mob)) continue;
             if (ModConfig.aimLastHitOnly && mob != lastHit) continue;
-            double distance = mob.getBoundingBox().squaredMagnitude(eye);
+            double distance = mob.getBoundingBox().distanceToSqr(eye);
             if (distance > ModConfig.aimRange * ModConfig.aimRange) continue;
             var diff = mob.getBoundingBox().getCenter().subtract(eye);
-            float dy = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYaw());
-            float dp = (float) -Math.toDegrees(Math.atan2(diff.y, Math.hypot(diff.x, diff.z))) - p.getPitch();
+            float dy = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYRot());
+            float dp = (float) -Math.toDegrees(Math.atan2(diff.y, Math.hypot(diff.x, diff.z))) - p.getXRot();
             if (ModConfig.aimMode != ModConfig.AimMode.Instant360 && Math.abs(dy) > ModConfig.aimFov / 2.0) continue;
-            if (!ModConfig.aimThroughWalls && !p.canSee(mob)) continue;
+            if (!ModConfig.aimThroughWalls && !p.hasLineOfSight(mob)) continue;
             if (mob == ModConfig.currentTarget || (mob == lastHit && ModConfig.currentTarget == null)) {
                 chosen = mob;
                 break;
@@ -98,26 +98,26 @@ public final class PracticeAim {
         select(chosen);
     }
 
-    public static void frame(MinecraftClient client, float progress) {
+    public static void frame(Minecraft client, float progress) {
         if (!active(client) || selected == null || !selected.isAlive() || selected.isRemoved()
-                || selected.getEntityWorld() != client.world || previousMode != ModConfig.aimMode) {
+                || selected.level() != client.level || previousMode != ModConfig.aimMode) {
             select(null);
             return;
         }
-        if(ModConfig.aimStopOnTarget && client.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult hit && hit.getEntity()==selected) {
+        if(ModConfig.aimStopOnTarget && client.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity()==selected) {
             yawSpeed=pitchSpeed=0; frameAt=0; return;
         }
         long now = System.nanoTime();
         float dt = frameAt == 0 ? 1f / 120f : Math.clamp((now - frameAt) * 1e-9f, 0f, 0.05f);
         frameAt = now;
         var p = client.player;
-        var diff = selected.getLerpedPos(progress).add(0, selected.getHeight() * 0.5, 0)
-                .add(ModConfig.aimPrediction?selected.getVelocity().multiply(2):net.minecraft.util.math.Vec3d.ZERO)
-                .subtract(p.getCameraPosVec(progress));
+        var diff = selected.getPosition(progress).add(0, selected.getBbHeight() * 0.5, 0)
+                .add(ModConfig.aimPrediction?selected.getDeltaMovement().scale(2):net.minecraft.world.phys.Vec3.ZERO)
+                .subtract(p.getEyePosition(progress));
         double horizontal = Math.hypot(diff.x, diff.z);
-        float dy = horizontal < 1e-5 ? 0 : MathHelper.wrapDegrees(
-                (float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYaw());
-        float dp = (float) -Math.toDegrees(Math.atan2(diff.y, horizontal)) - p.getPitch();
+        float dy = horizontal < 1e-5 ? 0 : Mth.wrapDegrees(
+                (float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYRot());
+        float dp = (float) -Math.toDegrees(Math.atan2(diff.y, horizontal)) - p.getXRot();
         if (ModConfig.aimMode != ModConfig.AimMode.Instant360) {
             if (dt <= 0) return;
             float speed = Math.clamp(ModConfig.aimSpeed, 1, 15) * 20f;
@@ -145,7 +145,7 @@ public final class PracticeAim {
             }
         }
         // Apply the same adjustment to current and interpolated view angles as mouse input.
-        p.changeLookDirection(dy / 0.15, dp / 0.15);
+        p.turn(dy / 0.15, dp / 0.15);
     }
 
     private static float boundedStep(float error, float step) {

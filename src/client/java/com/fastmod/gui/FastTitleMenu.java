@@ -4,13 +4,13 @@ import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.SharedConstants;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
-import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 import static com.fastmod.gui.FastLandscape.MINT;
 import static com.fastmod.gui.FastLandscape.mix;
@@ -30,20 +30,20 @@ public final class FastTitleMenu implements FastButtonSkin {
         {2016,1056,1024,1028,1026,1279,1026,1028,1024,1056,2016}
     };
 
-    private final ButtonWidget[] buttons;
+    private final Button[] buttons;
     private final float[] hover=new float[5];
-    private final MinecraftClient client;
+    private final Minecraft client;
     private final String version;
     private int width,height,left,top,panelW,panelH,header;
     private long lastFrame;
     private double time,response,opening;
     private final FastBackdrop backdrop;
 
-    public static ButtonWidget[] find(List<? extends Element> children){
-        ButtonWidget[] result=new ButtonWidget[KEYS.length];
-        for(Element child:children){
-            if(!(child instanceof ButtonWidget b)||!b.visible)continue;
-            if(!(b.getMessage().getContent() instanceof TranslatableTextContent label))continue;
+    public static Button[] find(List<? extends GuiEventListener> children){
+        Button[] result=new Button[KEYS.length];
+        for(GuiEventListener child:children){
+            if(!(child instanceof Button b)||!b.visible)continue;
+            if(!(b.getMessage().getContents() instanceof TranslatableContents label))continue;
             for(int i=0;i<KEYS.length;i++){
                 if(!KEYS[i].equals(label.getKey()))continue;
                 if(result[i]!=null)return null;
@@ -51,14 +51,14 @@ public final class FastTitleMenu implements FastButtonSkin {
             }
         }
         // Demo mode and nonstandard menus keep their own layout.
-        for(ButtonWidget b:result)if(b==null)return null;
+        for(Button b:result)if(b==null)return null;
         return result;
     }
 
-    public FastTitleMenu(MinecraftClient client,int w,int h,ButtonWidget[] main,ButtonWidget more){
+    public FastTitleMenu(Minecraft client,int w,int h,Button[] main,Button more){
         this.client=client;
         backdrop=new FastBackdrop(client,"fast_title");
-        version="Minecraft "+SharedConstants.getGameVersion().name();
+        version="Minecraft "+SharedConstants.getCurrentVersion().name();
         buttons=Arrays.copyOf(main,5);
         buttons[4]=more;
         for(int i=0;i<buttons.length;i++)((Target)(Object)buttons[i]).fastmod$attach(this,i);
@@ -74,18 +74,18 @@ public final class FastTitleMenu implements FastButtonSkin {
         panelW=min(w-14,clamp((int)(h*.61),184,238));
         left=(w-panelW)/2;top=(h-panelH)/2;
         for(int i=0;i<4;i++)
-            buttons[i].setDimensionsAndPosition(panelW-24,row,left+12,top+header+i*(row+gap));
-        buttons[4].setDimensionsAndPosition(panelW-24,20,left+12,top+panelH-26);
+            buttons[i].setRectangle(panelW-24,row,left+12,top+header+i*(row+gap));
+        buttons[4].setRectangle(panelW-24,20,left+12,top+panelH-26);
     }
 
     public void release(){backdrop.release();}
 
-    public void render(DrawContext ctx,int w,int h,int mx,int my,float delta){
+    public void render(GuiGraphicsExtractor ctx,int w,int h,int mx,int my,float delta){
         if(w!=width||h!=height){release();layout(w,h);}
         long now=System.nanoTime();
         double dt=lastFrame==0?0:min(.08,(now-lastFrame)*1e-9);
         lastFrame=now;
-        double speed=client.options.getPanoramaSpeed().getValue();
+        double speed=client.options.panoramaSpeed().get();
         time+=dt*speed*.92;
         opening=speed==0?1:min(1,opening+dt/.36);
         response=1-exp(-dt*15);
@@ -97,9 +97,9 @@ public final class FastTitleMenu implements FastButtonSkin {
         ctx.fill(cx-19,top,cx+19,top+1,MINT);
         FastPanels.logo(ctx,cx,top+header/2,header>=54?3:2,MINT);
         ctx.fill(left+16,top+panelH-30,left+panelW-16,top+panelH-29,0xFF222D3D);
-        for(ButtonWidget b:buttons)b.render(ctx,mx,my,delta);
+        for(Button b:buttons)b.extractRenderState(ctx,mx,my,delta);
         FastPanels.glow(ctx,mx,my,left,top,panelW,panelH,MINT);
-        if(top>=20)ctx.drawTextWithShadow(client.textRenderer,version,7,height-15,0xFFB4C9DD);
+        if(top>=20)ctx.text(client.font,version,7,height-15,0xFFB4C9DD);
         // Keep hitboxes stationary while the title fades in.
         if(opening<1){
             int alpha=(int)(185*(1-opening)*(1-opening));
@@ -107,16 +107,16 @@ public final class FastTitleMenu implements FastButtonSkin {
         }
     }
 
-    @Override public void drawButton(DrawContext ctx,int i){
-        ButtonWidget b=buttons[i];
+    @Override public void drawButton(GuiGraphicsExtractor ctx,int i){
+        Button b=buttons[i];
         int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight(),cy=y+h/2;
         boolean hot=b.active&&(b.isHovered()||b.isFocused());
         float f=hover[i]+=(float)((hot?1-hover[i]:-hover[i])*response);
-        TextRenderer font=client.textRenderer;
+        Font font=client.font;
         int ink=b.active?mix(0xFFECF4FF,MINT,f):0xFF8290A6;
         if(i==4){
             roundBox(ctx,x,y,w,h,6,mix(0xFF0D121D,0xFF1E3440,f));
-            ctx.drawCenteredTextWithShadow(font,b.getMessage(),x+w/2,cy-4,mix(0xFFA8BBD3,MINT,f));
+            ctx.centeredText(font,b.getMessage(),x+w/2,cy-4,mix(0xFFA8BBD3,MINT,f));
             return;
         }
         int accent=i==3?0xFFFFAB9E:MINT;
@@ -125,11 +125,11 @@ public final class FastTitleMenu implements FastButtonSkin {
         int icon=b.active?mix(0xFFB9C9DC,accent,.45+f*.55):0xFF586880;
         for(int r=0;r<11;r++)for(int col=0;col<11;col++)if((ICONS[i][r]&(1024>>col))!=0)
             ctx.fill(x+10+col,cy-5+r,x+11+col,cy-4+r,icon);
-        Text label=b.getMessage();
+        Component label=b.getMessage();
         int tx=x+29+round(f*2);
         int color=i==3&&b.active?mix(PAPER,accent,f):ink;
-        if(font.getWidth(label)<=w-50)ctx.drawTextWithShadow(font,label,tx,cy-4,color);
-        else ctx.drawTextWithShadow(font,font.trimToWidth(label.getString(),w-60)+"…",tx,cy-4,color);
+        if(font.width(label)<=w-50)ctx.text(font,label,tx,cy-4,color);
+        else ctx.text(font,font.plainSubstrByWidth(label.getString(),w-60)+"…",tx,cy-4,color);
         int arrow=x+w-15+round(f*3);
         for(int r=-3;r<=3;r++){
             int ax=arrow-abs(r);

@@ -1,10 +1,10 @@
 package com.fastmod.module;
 
 import com.fastmod.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 
 public class AutoParkour {
     private static boolean ownsForward, airborne;
@@ -14,78 +14,78 @@ public class AutoParkour {
     private static boolean active;
     private static boolean smart;
 
-    public static void release(MinecraftClient c) {
+    public static void release(Minecraft c) {
         stopForward(c);
         selected = previous = launch = null;
         airborne = active = false;
         world = null;
     }
 
-    private static void stopForward(MinecraftClient c) {
+    private static void stopForward(Minecraft c) {
         if (!ownsForward) return;
-        var key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(c.options.forwardKey);
-        boolean physical = key.getCategory() == InputUtil.Type.KEYSYM && key.getCode() >= 32
-            && org.lwjgl.glfw.GLFW.glfwGetKey(c.getWindow().getHandle(), key.getCode()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        c.options.forwardKey.setPressed(physical);
+        var key = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(c.options.keyUp);
+        boolean physical = key.getType() == InputConstants.Type.KEYBOARD && key.getValue() >= 32
+            && com.mojang.blaze3d.platform.InputConstants.isKeyDown(key.getValue());
+        c.options.keyUp.setDown(physical);
         ownsForward = false;
     }
 
-    private static void forward(MinecraftClient c) {
-        c.options.forwardKey.setPressed(true);
+    private static void forward(Minecraft c) {
+        c.options.keyUp.setDown(true);
         ownsForward = true;
         if (ModConfig.parkourSprint) c.player.setSprinting(true);
     }
 
-    private static boolean clear(MinecraftClient c, BlockPos p) {
-        return c.world.getBlockState(p).getCollisionShape(c.world,p).isEmpty()
-            && c.world.getFluidState(p).isEmpty();
+    private static boolean clear(Minecraft c, BlockPos p) {
+        return c.level.getBlockState(p).getCollisionShape(c.level,p).isEmpty()
+            && c.level.getFluidState(p).isEmpty();
     }
 
-    private static double surface(MinecraftClient c, BlockPos support) {
-        var shape = c.world.getBlockState(support).getCollisionShape(c.world,support);
-        if (shape.isEmpty() || !c.world.getFluidState(support).isEmpty()) return Double.NaN;
-        if (!clear(c,support.up()) || !clear(c,support.up(2))) return Double.NaN;
-        return support.getY()+shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
+    private static double surface(Minecraft c, BlockPos support) {
+        var shape = c.level.getBlockState(support).getCollisionShape(c.level,support);
+        if (shape.isEmpty() || !c.level.getFluidState(support).isEmpty()) return Double.NaN;
+        if (!clear(c,support.above()) || !clear(c,support.above(2))) return Double.NaN;
+        return support.getY()+shape.max(net.minecraft.core.Direction.Axis.Y);
     }
 
-    private static BlockPos support(MinecraftClient c) {
-        return BlockPos.ofFloored(c.player.getX(),c.player.getY()-.05,c.player.getZ());
+    private static BlockPos support(Minecraft c) {
+        return BlockPos.containing(c.player.getX(),c.player.getY()-.05,c.player.getZ());
     }
 
-    private static float yawTo(MinecraftClient c, BlockPos b) {
+    private static float yawTo(Minecraft c, BlockPos b) {
         return (float)Math.toDegrees(Math.atan2(c.player.getX()-b.getX()-.5,b.getZ()+.5-c.player.getZ()));
     }
 
-    private static double distance(MinecraftClient c, BlockPos b) {
+    private static double distance(Minecraft c, BlockPos b) {
         return Math.hypot(b.getX()+.5-c.player.getX(),b.getZ()+.5-c.player.getZ());
     }
 
-    private static boolean corridor(MinecraftClient c, BlockPos b, double top) {
+    private static boolean corridor(Minecraft c, BlockPos b, double top) {
         double x=c.player.getX(), y=c.player.getY(), z=c.player.getZ();
         double dx=b.getX()+.5-x, dz=b.getZ()+.5-z;
         for(int i=1;i<10;i++) {
             double t=i/10.0;
             double feet=y+(top-y)*t+4*1.25*t*(1-t);
-            BlockPos body=BlockPos.ofFloored(x+dx*t,feet+.1,z+dz*t);
-            if(!clear(c,body)||!clear(c,body.up())) return false;
+            BlockPos body=BlockPos.containing(x+dx*t,feet+.1,z+dz*t);
+            if(!clear(c,body)||!clear(c,body.above())) return false;
         }
         return true;
     }
 
-    private static BlockPos choose(MinecraftClient c, boolean smartMode) {
+    private static BlockPos choose(Minecraft c, boolean smartMode) {
         BlockPos origin=support(c), best=null;
         double bestScore=Double.POSITIVE_INFINITY;
         int radius=Math.clamp(ModConfig.parkourRadius,1,12);
         for(int x=-radius;x<=radius;x++) for(int z=-radius;z<=radius;z++) {
             if(x==0 && z==0) continue;
             for(int y=-2;y<=2;y++) {
-                BlockPos b=origin.add(x,y,z);
+                BlockPos b=origin.offset(x,y,z);
                 if(ModConfig.parkourExcludePrevious && b.equals(previous)) continue;
                 double d=distance(c,b);
                 if(d<.65 || d>Math.min(ModConfig.parkourDistance,ModConfig.parkourSprint?4.0:2.7)) continue;
                 double top=surface(c,b), rise=top-c.player.getY();
                 if(!Double.isFinite(top)||rise>Math.min(1.25,ModConfig.parkourRise)||rise < -ModConfig.parkourDrop-.05) continue;
-                float angle=Math.abs(MathHelper.wrapDegrees(yawTo(c,b)-heading));
+                float angle=Math.abs(Mth.wrapDegrees(yawTo(c,b)-heading));
                 if(angle>Math.min(smartMode?75:15,ModConfig.parkourRotation/2f)) continue;
                 if(!corridor(c,b,top)) continue;
                 double score=angle*.12+d+Math.abs(rise)*.5;
@@ -95,19 +95,19 @@ public class AutoParkour {
         return best;
     }
 
-    public static void tick(MinecraftClient c) {
-        if(!ModConfig.autoParkourEnabled||c.player==null||c.world==null||c.currentScreen!=null
-            ||c.player.isTouchingWater()||c.player.isClimbing()||c.player.isGliding()) {
+    public static void tick(Minecraft c) {
+        if(!ModConfig.autoParkourEnabled||c.player==null||c.level==null||c.gui.screen()!=null
+            ||c.player.isInWater()||c.player.onClimbable()||c.player.isFallFlying()) {
             release(c);return;
         }
         var p=c.player;
-        if(!active||world!=c.world||smart!=ModConfig.parkourSmart){
-            release(c);active=true;world=c.world;smart=ModConfig.parkourSmart;heading=p.getYaw();
+        if(!active||world!=c.level||smart!=ModConfig.parkourSmart){
+            release(c);active=true;world=c.level;smart=ModConfig.parkourSmart;heading=p.getYRot();
         }
-        if(!p.isOnGround()){
+        if(!p.onGround()){
             airborne=true;
             if(selected!=null && Double.isFinite(surface(c,selected))){
-                if(smart)p.setYaw(yawTo(c,selected));
+                if(smart)p.setYRot(yawTo(c,selected));
                 if(distance(c,selected)>.45)forward(c);else stopForward(c);
             }else stopForward(c);
             return;
@@ -116,21 +116,21 @@ public class AutoParkour {
             previous=launch;
             selected=null;launch=null;airborne=false;
         }
-        if(!smart)heading=p.getYaw();
+        if(!smart)heading=p.getYRot();
         double rad=Math.toRadians(heading);
-        BlockPos ahead=BlockPos.ofFloored(p.getX()-Math.sin(rad)*.8,p.getY()-.05,p.getZ()+Math.cos(rad)*.8);
+        BlockPos ahead=BlockPos.containing(p.getX()-Math.sin(rad)*.8,p.getY()-.05,p.getZ()+Math.cos(rad)*.8);
         double aheadTop=surface(c,ahead);
         if(Double.isFinite(aheadTop)&&Math.abs(aheadTop-p.getY())<.1){
             selected=null;forward(c);return;
         }
         if(selected==null||!Double.isFinite(surface(c,selected)))selected=choose(c,smart);
         if(selected==null){stopForward(c);return;}
-        if(ModConfig.parkourHighlight && c.world.getTime()%3==0)
-            c.particleManager.addParticle(net.minecraft.particle.ParticleTypes.END_ROD,selected.getX()+.5,surface(c,selected)+.1,selected.getZ()+.5,0,0,0);
-        if(smart)p.setYaw(yawTo(c,selected));
+        if(ModConfig.parkourHighlight && c.level.getGameTime()%3==0)
+            c.particleEngine.createParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,selected.getX()+.5,surface(c,selected)+.1,selected.getZ()+.5,0,0,0);
+        if(smart)p.setYRot(yawTo(c,selected));
         launch=support(c);
         forward(c);
-        p.jump();
+        p.jumpFromGround();
         airborne=true;
     }
 }

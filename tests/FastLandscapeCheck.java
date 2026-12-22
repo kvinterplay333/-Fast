@@ -2,7 +2,7 @@ package com.fastmod.gui;
 
 import java.util.Arrays;
 
-/** JDK 21 smoke test, independent of Minecraft and the GPU. */
+/** JDK 25 smoke test, independent of Minecraft and the GPU. */
 public final class FastLandscapeCheck {
     public static void main(String[] args) {
         for (int w : new int[]{230, 320, 480, 640, 840}) {

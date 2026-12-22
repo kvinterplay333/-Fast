@@ -3,14 +3,14 @@ package com.fastmod.gui;
 import com.fastmod.render.WorldStyle;
 
 import com.fastmod.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.text.Text;
-import net.minecraft.util.Arm;
-import org.lwjgl.glfw.GLFW;
+import com.fastmod.FastInput;
 import java.nio.file.*;
 import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.HumanoidArm;
 
 public final class Studio {
     public static final String[] FEATURES={"Dynamic Island","TargetHUD","Coordinates","Custom Hands","Trails","Particles","Ambience","Click Sounds","Title theme","Staff HUD","Inventory GUI","Pause GUI"};
@@ -108,7 +108,7 @@ public final class Studio {
         }
         for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)enabled[i]=Boolean.parseBoolean(p.getProperty(optionKey(i),Boolean.toString(defaultOn(i))));
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))
-            ModConfig.setBind(i,(int)value(p,"key."+ModConfig.BIND_NAMES[i],ModConfig.getBind(i),-1,GLFW.GLFW_KEY_LAST));
+            ModConfig.setBind(i,(int)value(p,"key."+ModConfig.BIND_NAMES[i],ModConfig.getBind(i),-1,FastInput.KEY_LAST));
         for(int i=0;i<ui.length;i++)ui[i]=Boolean.parseBoolean(p.getProperty("ui."+UI_KEYS[i],"true"));
         WorldStyle.read(p);
         ModConfig.fastUseEnabled=Boolean.parseBoolean(p.getProperty("fastUseEnabled",""+ModConfig.fastUseEnabled));
@@ -135,38 +135,38 @@ public final class Studio {
         ModConfig.setSaturationPreset((int)value(p,"saturation",1,0,3));
         return true;
     }
-    public static void hand(net.minecraft.client.util.math.MatrixStack m,Arm arm){
+    public static void hand(com.mojang.blaze3d.vertex.PoseStack m,HumanoidArm arm){
         if(!enabled[3])return;
-        int i=arm==Arm.LEFT?4:5;
+        int i=arm==HumanoidArm.LEFT?4:5;
         m.translate((x[i]-homeX[i])*1.9f,(homeY[i]-y[i])*1.3f,0f);
         float s=size[i];
         m.translate(0,0,(s-1)*.65f);
         m.scale(s,s,s);
     }
-    public static void tick(MinecraftClient c){
-        if(!(c.currentScreen instanceof ChatScreen)){drag=-1;down=false;if(dirty){save();dirty=false;}}
+    public static void tick(Minecraft c){
+        if(!(c.gui.screen() instanceof ChatScreen)){drag=-1;down=false;if(dirty){save();dirty=false;}}
     }
-    public static void hud(DrawContext ctx,net.minecraft.client.render.RenderTickCounter counter){
-        var c=MinecraftClient.getInstance();
-        if(c.currentScreen==null)InventoryActions.warning(c,ctx);
-        if(c.player==null||c.world==null||c.currentScreen instanceof FastModScreen||c.options.hudHidden)return;
-        if(!(c.currentScreen instanceof ChatScreen)&&!enabled[0]&&!enabled[1]&&!enabled[2]&&!enabled[9])return;
+    public static void hud(GuiGraphicsExtractor ctx,net.minecraft.client.DeltaTracker counter){
+        var c=Minecraft.getInstance();
+        if(c.gui.screen()==null)InventoryActions.warning(c,ctx);
+        if(c.player==null||c.level==null||c.gui.screen() instanceof FastModScreen||c.gui.hud.isHidden())return;
+        if(!(c.gui.screen() instanceof ChatScreen)&&!enabled[0]&&!enabled[1]&&!enabled[2]&&!enabled[9])return;
         var win=c.getWindow();
-        int w=win.getScaledWidth(),h=win.getScaledHeight();
-        long handle=win.getHandle(),now=System.nanoTime();
-        boolean chat=c.currentScreen instanceof ChatScreen;
-        boolean edit=chat && (GLFW.glfwGetKey(handle,GLFW.GLFW_KEY_LEFT_ALT)==1 || drag>=0);
-        boolean press=chat && GLFW.glfwGetMouseButton(handle,0)==1;
-        float mx=(float)(c.mouse.getX()*w/win.getWidth()),my=(float)(c.mouse.getY()*h/win.getHeight());
+        int w=win.getGuiScaledWidth(),h=win.getGuiScaledHeight();
+        long handle=win.handle(),now=System.nanoTime();
+        boolean chat=c.gui.screen() instanceof ChatScreen;
+        boolean edit=chat && (FastInput.keyState(handle,FastInput.KEY_LEFT_ALT)==1 || drag>=0);
+        boolean press=chat && FastInput.mouseState(handle,FastInput.MOUSE_BUTTON_LEFT)==1;
+        float mx=(float)(c.mouseHandler.xpos()*w/win.getScreenWidth()),my=(float)(c.mouseHandler.ypos()*h/win.getScreenHeight());
         if(!press){drag=-1;if(dirty){save();dirty=false;}}
         var target=ModConfig.currentTarget!=null?ModConfig.currentTarget:ModConfig.lockedTarget;
-        if(target==null && c.targetedEntity instanceof net.minecraft.entity.LivingEntity e)target=e;
+        if(target==null && c.crosshairPickEntity instanceof net.minecraft.world.entity.LivingEntity e)target=e;
         float dt=Math.clamp((now-last)*1e-9f,0f,.05f);last=now;
         float ratio=target==null?0:Math.clamp(target.getHealth()/Math.max(1,target.getMaxHealth()),0f,1f);
         hp+=(ratio-hp)*(float)-Math.expm1(-12*dt);
         var staff=com.fastmod.module.StaffList.rows();
-        var pos=c.player.getBlockPos();
-        String[] labels={now<until?notice:"FAST  ·  "+c.getCurrentFps()+" FPS",target==null?"Цель":target.getName().getString()+"  "+(int)target.getHealth()+" HP",
+        var pos=c.player.blockPosition();
+        String[] labels={now<until?notice:"FAST  ·  "+c.getFps()+" FPS",target==null?"Цель":target.getName().getString()+"  "+(int)target.getHealth()+" HP",
             pos.getX()+" / "+pos.getY()+" / "+pos.getZ(),staff.isEmpty()?"Персонал: —":staff.getFirst().role()+" "+staff.getFirst().name()+" "+staff.getFirst().status(),widgets[4],widgets[5],widgets[6]};
         boolean[] show={enabled[0],enabled[1]&&target!=null&&target.isAlive(),enabled[2],enabled[9]&&ModConfig.staffListEnabled,false,false,false};
         for(int i=0;i<x.length;i++){
@@ -183,14 +183,14 @@ public final class Studio {
             if(edit && drag==i){
                 cx=Math.clamp(mx-dx,half,w-half);cy=Math.clamp(my-dy,tall,h-tall);
                 x[i]=cx/w;y[i]=cy/h;dirty=true;
-                int change=GLFW.glfwGetKey(handle,GLFW.GLFW_KEY_EQUAL)-GLFW.glfwGetKey(handle,GLFW.GLFW_KEY_MINUS);
+                int change=FastInput.keyState(handle,FastInput.KEY_EQUAL)-FastInput.keyState(handle,FastInput.KEY_MINUS);
                 size[i]=Math.clamp(size[i]+change*dt,.5f,1.8f);
             }
-            var m=ctx.getMatrices();m.pushMatrix();m.translate(cx,cy);m.scale(actual,actual);
+            var m=ctx.pose();m.pushMatrix();m.translate(cx,cy);m.scale(actual,actual);
             int a=width/2;
             ctx.fill(-a+3,-11,a-3,11,0xDF10151E);ctx.fill(-a,-8,-a+3,8,0xDF10151E);ctx.fill(a-3,-8,a,8,0xDF10151E);
             if(edit&&hover)ctx.fill(-a+3,-11,a-3,-9,accent());
-            ctx.drawCenteredTextWithShadow(c.textRenderer,Text.literal(c.textRenderer.trimToWidth(labels[i],width-10)),0,-4,accent());
+            ctx.centeredText(c.font,Component.literal(c.font.plainSubstrByWidth(labels[i],width-10)),0,-4,accent());
             if(i==1)ctx.fill(-a+4,7,-a+4+(int)((width-8)*hp),9,accent());
             m.popMatrix();
         }

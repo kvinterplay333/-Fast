@@ -2,7 +2,7 @@ package com.fastmod.module;
 
 import com.fastmod.ModConfig;
 import java.lang.reflect.Method;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.slf4j.LoggerFactory;
 
 /** Session-only overrides of the public DH API. No extra chunks are requested from vanilla servers. */
@@ -37,8 +37,8 @@ public final class Ldac {
         return true;
     }
 
-    public static void tick(MinecraftClient client) {
-        if(!ModConfig.ldacEnabled || client.world==null) {
+    public static void tick(Minecraft client) {
+        if(!ModConfig.ldacEnabled || client.level==null) {
             if(ownsRadius || ownsRendering) release();
             status="Off"; retry=0; return;
         }

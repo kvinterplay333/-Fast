@@ -1,9 +1,8 @@
 package com.fastmod;
 
 import com.fastmod.render.WorldStyle;
-
-import net.minecraft.entity.LivingEntity;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.entity.LivingEntity;
+import com.fastmod.FastInput;
 
 public class ModConfig {
     private static final java.nio.file.Path CONFIG = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fastmod.json");
@@ -71,14 +70,14 @@ public class ModConfig {
             if (com.fastmod.gui.Studio.persistent(i) || BIND_NAMES[i].equals("TrollingStaff")) continue;
             try {
                 int key=Integer.parseInt(data.getProperty("key."+BIND_NAMES[i],"-1"));
-                if (key==-1 || key>=32 && key<=GLFW.GLFW_KEY_LAST) setBind(i,key);
+                if (key==-1 || key>=32 && key<=FastInput.KEY_LAST) setBind(i,key);
             } catch (NumberFormatException ignored) {}
         }
         for (String name:data.stringPropertyNames()) if(name.startsWith("macro.")) {
             try {
                 int key=Integer.parseInt(name.substring(6));
                 String command=data.getProperty(name);
-                if(key>=32 && key<=GLFW.GLFW_KEY_LAST && !command.isBlank()) macros.put(key,command);
+                if(key>=32 && key<=FastInput.KEY_LAST && !command.isBlank()) macros.put(key,command);
             } catch (NumberFormatException ignored) {}
         }
     }
@@ -125,7 +124,7 @@ public class ModConfig {
     public static boolean espPlayers = true, espMobs = true;
     public static int visualHue = 270, visualAlpha = 75, visualSize = 100, visualSpeed = 100, visualGlow = 70;
     public static int blockEspRadius = 16;
-    public static final java.util.Set<net.minecraft.util.Identifier> espBlocks = new java.util.HashSet<>();
+    public static final java.util.Set<net.minecraft.resources.Identifier> espBlocks = new java.util.HashSet<>();
     public static boolean fastUseEnabled = false;
     public static int fastUseDelay = 0; // 0 - 100
 
@@ -169,11 +168,11 @@ public class ModConfig {
     public static int elytraBoost = 10; // 1 - 50
 
     // Studio restores the saved bindings after world reset.
-    public static int killAuraKey = GLFW.GLFW_KEY_UNKNOWN;
-    public static int fastUseKey = GLFW.GLFW_KEY_UNKNOWN;
-    public static int fastBreakKey = GLFW.GLFW_KEY_UNKNOWN;
-    public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
-    public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
+    public static int killAuraKey = FastInput.KEY_UNKNOWN;
+    public static int fastUseKey = FastInput.KEY_UNKNOWN;
+    public static int fastBreakKey = FastInput.KEY_UNKNOWN;
+    public static int autoParkourKey = FastInput.KEY_UNKNOWN;
+    public static int elytraFlyKey = FastInput.KEY_UNKNOWN;
 
     private static final String[] ORIGINAL_BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff", "Safe"});
     public static final String[] BIND_NAMES = java.util.stream.Stream.concat(
@@ -181,7 +180,7 @@ public class ModConfig {
         java.util.stream.Stream.concat(java.util.stream.Stream.of("TriggerBot","AutoTotem","AutoPotion","AutoMace","NoFriendDamage"),
             java.util.Arrays.stream(com.fastmod.module.CombatExtras.bindingNames()))).toArray(String[]::new);
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
-    static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
+    static { java.util.Arrays.fill(visualKeys, FastInput.KEY_UNKNOWN); }
 
     public static int getBind(int index) {
         return switch(index) {
@@ -236,7 +235,7 @@ public class ModConfig {
         aimHoldSeconds = 5; aimHostile = true; aimPlayers = true; aimPassive = aimLastHitOnly = false;
         aimMode = AimMode.AdvancedSmooth; aimPriority = AimPriority.Angle;
         attackEffectMode = 0; zoomFov = 70; zoomSmooth = 8; zoomStep = 18;
-        for(int i=2;i<BIND_NAMES.length;i++) setBind(i, GLFW.GLFW_KEY_UNKNOWN);
+        for(int i=2;i<BIND_NAMES.length;i++) setBind(i, FastInput.KEY_UNKNOWN);
         macros.clear();
         currentTarget = lockedTarget = null; lockExpireTime = 0;
     }

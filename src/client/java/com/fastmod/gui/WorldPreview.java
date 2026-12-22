@@ -1,14 +1,15 @@
 package com.fastmod.gui;
 
 import com.fastmod.render.WorldStyle;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
 import static java.lang.Math.*;
 
 /** Small animated landscape using the actual world palette. */
 final class WorldPreview {
     private WorldPreview(){}
     private static int tone(int a,int b,double t){return 0xff000000|WorldStyle.mix(a,b,t);}
-    static void draw(DrawContext c,int x,int y,WorldStyle.Scene s,long now){
+    static void draw(GuiGraphicsExtractor c,int x,int y,WorldStyle.Scene s,long now){
         double t=now*1e-9;
         int night=tone(s.sky,0x040812,.54);
         c.fillGradient(x,y,x+226,y+46,night,0xff000000|s.horizon);

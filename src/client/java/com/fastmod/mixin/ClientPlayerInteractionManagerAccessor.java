@@ -1,14 +1,14 @@
 package com.fastmod.mixin;
 
-import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ClientPlayerInteractionManager.class)
+@Mixin(MultiPlayerGameMode.class)
 public interface ClientPlayerInteractionManagerAccessor {
-    @Accessor("blockBreakingCooldown")
+    @Accessor("destroyDelay")
     int getBlockBreakingCooldown();
 
-    @Accessor("blockBreakingCooldown")
+    @Accessor("destroyDelay")
     void setBlockBreakingCooldown(int cooldown);
 }

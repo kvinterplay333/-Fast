@@ -1,9 +1,10 @@
 package com.fastmod.gui;
 
 import java.util.List;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
 import static com.fastmod.gui.FastPanels.*;
 import static com.fastmod.gui.FastLandscape.mix;
 import static java.lang.Math.*;
@@ -11,7 +12,7 @@ import static java.lang.Math.*;
 public final class FastInterface {
     private FastInterface(){}
 
-    public static void slider(DrawContext c,net.minecraft.client.gui.widget.SliderWidget b,double value){
+    public static void slider(GuiGraphicsExtractor c,net.minecraft.client.gui.components.AbstractSliderButton b,double value){
         int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight();
         int accent=b.active?Studio.accent():0xFF778397;
         roundBox(c,x,y,w,h,5,b.isFocused()||b.isHovered()?accent:0xFF33435A);
@@ -20,11 +21,11 @@ public final class FastInterface {
         c.fill(x+6,y+h-5,x+w-6,y+h-3,0xFF43516B);
         c.fill(x+6,y+h-5,px,y+h-3,accent);
         roundBox(c,px-2,y+h-6,5,4,2,accent);
-        var font=MinecraftClient.getInstance().textRenderer;
-        c.drawCenteredTextWithShadow(font,font.trimToWidth(b.getMessage().getString(),w-8),x+w/2,y+(h-12)/2,b.active?PAPER:accent);
+        var font=Minecraft.getInstance().font;
+        c.centeredText(font,font.plainSubstrByWidth(b.getMessage().getString(),w-8),x+w/2,y+(h-12)/2,b.active?PAPER:accent);
     }
 
-    public static void bar(DrawContext c,int x,int y,int w,int h,int slots){
+    public static void bar(GuiGraphicsExtractor c,int x,int y,int w,int h,int slots){
         roundBox(c,x,y,w,h,5,0xF035485B);
         roundBox(c,x+1,y+1,w-2,h-2,4,0xF20C1321);
         for(int i=0;i<slots;i++){
@@ -33,31 +34,31 @@ public final class FastInterface {
         }
     }
 
-    public static void selected(DrawContext c,int x,int y){
+    public static void selected(GuiGraphicsExtractor c,int x,int y){
         int accent=Studio.accent();
         roundBox(c,x+1,y+1,22,22,5,accent);
         roundBox(c,x+2,y+2,20,20,4,mix(0xFF132033,accent,.19));
         c.fill(x+7,y+1,x+17,y+3,accent);
     }
 
-    public static void debug(DrawContext c,TextRenderer font,List<String> lines,boolean left){
-        int width=c.getScaledWindowWidth(),height=c.getScaledWindowHeight();
-        int step=font.fontHeight,accent=Studio.accent();
+    public static void debug(GuiGraphicsExtractor c,Font font,List<String> lines,boolean left){
+        int width=c.guiWidth(),height=c.guiHeight();
+        int step=font.lineHeight,accent=Studio.accent();
         for(int i=0;i<lines.size();i++){
             int y=3+i*step;
             if(y>=height)break;
             String line=lines.get(i);
             if(line==null || line.isEmpty())continue;
-            int w=font.getWidth(line),x=left?5:width-5-w;
+            int w=font.width(line),x=left?5:width-5-w;
             c.fill(x-3,y-1,x+w+3,y+step-1,0xCF0C1321);
             int edge=left?1:width-2;
             c.fill(edge,y-1,edge+1,y+step-1,accent);
-            c.drawTextWithShadow(font,line,x,y,i==0?accent:PAPER);
+            c.text(font,line,x,y,i==0?accent:PAPER);
         }
     }
 
-    public static void loading(DrawContext c,float progress,String label,boolean useFont){
-        int w=c.getScaledWindowWidth(),h=c.getScaledWindowHeight(),cx=w/2,cy=h/2;
+    public static void loading(GuiGraphicsExtractor c,float progress,String label,boolean useFont){
+        int w=c.guiWidth(),h=c.guiHeight(),cx=w/2,cy=h/2;
         c.fill(0,0,w,h,0xFF0A1120);
         if(w<160||h<100)return;
         int accent=Studio.accent();
@@ -79,10 +80,10 @@ public final class FastInterface {
         }
         // During the initial resource load even the default font can be unavailable.
         if(useFont){
-            var font=MinecraftClient.getInstance().textRenderer;
+            var font=Minecraft.getInstance().font;
             String percent=round(fraction*100)+"%";
-            c.drawTextWithShadow(font,font.trimToWidth(label,span-font.getWidth(percent)-8),x+15,cy+3,PAPER);
-            c.drawTextWithShadow(font,percent,x+15+span-font.getWidth(percent),cy+3,accent);
+            c.text(font,font.plainSubstrByWidth(label,span-font.width(percent)-8),x+15,cy+3,PAPER);
+            c.text(font,percent,x+15+span-font.width(percent),cy+3,accent);
         }
     }
 }
