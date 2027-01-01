@@ -86,7 +86,7 @@ public class FastModScreen extends Screen {
         }
         wasPageDownPressed = isPageDown;
 
-        // Ожидание нажатия клавиши для бинда KillAura
+        // Ожидание нажатия клавиши для бинда Aura
         if (waitingForBind >= 0) {
             for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
                 if (GLFW.glfwGetKeyName(key, 0) == null && key < GLFW.GLFW_KEY_ESCAPE) continue;
@@ -238,7 +238,7 @@ public class FastModScreen extends Screen {
                 if (section == 14) {
                     drawCombat(context,secX,secY,panelW,mouseX,mouseY,justClicked,isMouseDown,rightClicked);
                 } else if (page == 0) {
-                if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "KillAura", ModConfig.killAuraEnabled, mouseX, mouseY, justClicked)) {
+                if (drawToggle(context, secX + 12, sy, panelW - 24, 18, "Aura", ModConfig.killAuraEnabled, mouseX, mouseY, justClicked)) {
                     ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
                 }
                 sy += 22;
@@ -365,7 +365,7 @@ public class FastModScreen extends Screen {
                     int rise = drawSlider(context,secX+12,sy,panelW-24,18,"Подъём × 0.5","",0,3,(int)Math.round(ModConfig.parkourRise*2),mouseX,mouseY,isMouseDown);
                     ModConfig.parkourRise = rise / 2.0;
                     sy+=24;
-                    ModConfig.targetHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"KillAura hold"," s",0,30,ModConfig.targetHoldSeconds,mouseX,mouseY,isMouseDown);
+                    ModConfig.targetHoldSeconds=drawSlider(context,secX+12,sy,panelW-24,20,"Aura hold"," s",0,30,ModConfig.targetHoldSeconds,mouseX,mouseY,isMouseDown);
                 } else if(page==7) {
                     if(drawToggle(context,secX+12,sy,panelW-24,22,"ESP",ModConfig.espEnabled,mouseX,mouseY,justClicked)) ModConfig.espEnabled=!ModConfig.espEnabled;
                     sy+=24;
