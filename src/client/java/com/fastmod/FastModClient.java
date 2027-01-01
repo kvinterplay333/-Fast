@@ -120,7 +120,7 @@ public class FastModClient implements ClientModInitializer {
         }
     }
 
-    private final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
+    private static final boolean[] bindPressed = new boolean[ModConfig.BIND_NAMES.length];
 
     private void resetSession() {
         com.fastmod.module.CombatModules.reset();
