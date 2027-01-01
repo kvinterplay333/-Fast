@@ -8,6 +8,7 @@ import com.fastmod.gui.InventoryActions;
 import com.fastmod.mixin.ClientPlayerInteractionManagerAccessor;
 import com.fastmod.mixin.MinecraftClientAccessor;
 import com.fastmod.module.AutoParkour;
+import com.fastmod.module.AuraModule;
 import com.fastmod.module.ElytraFly;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
