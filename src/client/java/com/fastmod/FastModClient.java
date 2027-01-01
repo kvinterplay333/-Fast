@@ -141,7 +141,7 @@ public class FastModClient implements ClientModInitializer {
         ModConfig.loadShortcuts();
         macroPressed.clear();
         java.util.Arrays.fill(bindPressed, false);
-        AuraModule.AuraModule.resetDelay();
+        AuraModule.resetDelay();
     }
 
     @Override
@@ -171,7 +171,7 @@ public class FastModClient implements ClientModInitializer {
             ModConfig.currentTarget = null;
             ModConfig.lockedTarget = null;
             ModConfig.lockExpireTime = 0;
-            AuraModule.AuraModule.resetDelay();
+            AuraModule.resetDelay();
             resetSession();
         });
 
@@ -364,7 +364,7 @@ public class FastModClient implements ClientModInitializer {
         com.fastmod.module.StaffList.reset();
         com.fastmod.render.BlockEspCache.reset();
         DiscordRpcManager.stop();
-        AuraModule.AuraModule.resetDelay();java.util.Arrays.fill(bindPressed,false);
+        AuraModule.resetDelay();java.util.Arrays.fill(bindPressed,false);
         ModConfig.saveShortcuts();
         Studio.notifyUser("Secondary menu cleared");
     }
