@@ -99,6 +99,11 @@ public final class PracticeAim {
     }
 
     public static void frame(MinecraftClient client, float progress) {
+        // Instant360 follows the latest target every rendered frame instead of waiting
+        // for the next 20 TPS client tick.
+        if (ModConfig.aimMode == ModConfig.AimMode.Instant360) {
+            tick(client);
+        }
         if (!active(client) || selected == null || !selected.isAlive() || selected.isRemoved()
                 || selected.getEntityWorld() != client.world || previousMode != ModConfig.aimMode) {
             select(null);
@@ -144,8 +149,11 @@ public final class PracticeAim {
                 dp *= step / angle;
             }
         }
-        // Apply the same adjustment to current and interpolated view angles as mouse input.
-        p.changeLookDirection(dy / 0.15, dp / 0.15);
+        // changeLookDirection applies vanilla's cubic mouse-sensitivity multiplier.
+        // Invert it so the requested angle remains exact at every sensitivity setting.
+        double sensitivity = client.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
+        double mouseScale = sensitivity * sensitivity * sensitivity * 8.0 * 0.15;
+        p.changeLookDirection(dy / mouseScale, dp / mouseScale);
     }
 
     private static float boundedStep(float error, float step) {
