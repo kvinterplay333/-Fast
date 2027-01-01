@@ -175,7 +175,7 @@ public class ModConfig {
     public static int autoParkourKey = GLFW.GLFW_KEY_UNKNOWN;
     public static int elytraFlyKey = GLFW.GLFW_KEY_UNKNOWN;
 
-    private static final String[] ORIGINAL_BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "KillAura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff", "Safe"});
+    private static final String[] ORIGINAL_BIND_NAMES = WorldStyle.withBindings(new String[]{"FastPlace", "FastBreak", "Aura", "AutoParkour", "ElytraFly", "AimAssist", "ChinaHat", "Saturation", "FOV Circle", "TargetESP", "JumpCircles", "AttackEffects", "Zoom", "DiscordRPC", "Ldac", "ESP", "BlockESP", "FullBright", "StaffList", "Dynamic Island", "TargetHUD", "Coordinates", "Custom Hands", "Trails", "Particles", "Ambience", "Click Sounds", "Title theme", "Staff HUD", "Inventory GUI", "Pause GUI", "TrollingStaff", "Safe"});
     public static final String[] BIND_NAMES = java.util.stream.Stream.concat(
         java.util.Arrays.stream(ORIGINAL_BIND_NAMES),
         java.util.stream.Stream.concat(java.util.stream.Stream.of("TriggerBot","AutoTotem","AutoPotion","AutoMace","NoFriendDamage"),
