@@ -149,11 +149,9 @@ public final class PracticeAim {
                 dp *= step / angle;
             }
         }
-        // changeLookDirection applies vanilla's cubic mouse-sensitivity multiplier.
-        // Invert it so the requested angle remains exact at every sensitivity setting.
-        double sensitivity = client.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
-        double mouseScale = sensitivity * sensitivity * sensitivity * 8.0 * 0.15;
-        p.changeLookDirection(dy / mouseScale, dp / mouseScale);
+        // changeLookDirection itself applies the 0.15 angle scale.
+        // Convert the desired angle delta to its input units exactly once.
+        p.changeLookDirection(dy / 0.15, dp / 0.15);
     }
 
     private static float boundedStep(float error, float step) {
