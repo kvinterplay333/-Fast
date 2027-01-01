@@ -18,7 +18,7 @@ final class CombatMenuOptions {
     static final List<Entry> ENTRIES = entries();
     private static List<Entry> entries() {
         var list=new ArrayList<Entry>();
-        list.add(new Entry("KillAura",()->ModConfig.killAuraEnabled,()->ModConfig.killAuraEnabled=!ModConfig.killAuraEnabled,null));
+        list.add(new Entry("Aura",()->ModConfig.killAuraEnabled,()->ModConfig.killAuraEnabled=!ModConfig.killAuraEnabled,null));
         list.add(new Entry("AimAssist",()->ModConfig.aimAssistEnabled,()->ModConfig.aimAssistEnabled=!ModConfig.aimAssistEnabled,null));
         list.add(new Entry("Fine Saturation",()->ModConfig.saturationFine>=0,ModConfig::toggleSaturationFine,null));
         list.add(new Entry("TriggerBot",()->ModConfig.triggerBotEnabled,()->ModConfig.triggerBotEnabled=!ModConfig.triggerBotEnabled,null));
@@ -52,7 +52,7 @@ final class CombatMenuOptions {
         o.add(toggle(e.name,e.enabled,e.toggle));
         if(e.extra==null) {
             switch(e.name) {
-                case "KillAura" -> {
+                case "Aura" -> {
                     o.add(slider("Range ×0.1",10,45,()->(int)Math.round(ModConfig.killAuraRange*10),v->ModConfig.killAuraRange=v/10.0,""));
                     o.add(slider("FOV",1,360,()->ModConfig.killAuraFov,v->ModConfig.killAuraFov=v,"°"));
                     o.add(cycle("Target",()->ModConfig.targetFilter.ordinal(),v->ModConfig.targetFilter=ModConfig.TargetFilter.values()[v],
