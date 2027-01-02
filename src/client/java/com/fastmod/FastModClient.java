@@ -88,10 +88,14 @@ public class FastModClient implements ClientModInitializer {
         int key = parseKey(args.substring(split + 1));
         if (key == -2) { feedback("Unknown or reserved key"); return true; }
         if (action.equals(".bind")) {
+            if (!ModConfig.isBindableModule(value)) {
+                feedback("Такого модуля не существует.");
+                return true;
+            }
             int index=-1;
             for(int i=0;i<ModConfig.BIND_NAMES.length;i++)
                 if(ModConfig.BIND_NAMES[i].equalsIgnoreCase(value)) index=i;
-            if(index<0){feedback("Unknown module");return true;}
+            if(index<0){feedback("Такого модуля не существует.");return true;}
             ModConfig.setBind(index,key);
             Studio.save();
         } else {
@@ -158,6 +162,7 @@ public class FastModClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             resetSession();
             for(int i=0;i<bindPressed.length;i++) {
+                if(ModConfig.isSecondaryMenuBinding(ModConfig.BIND_NAMES[i])) { bindPressed[i]=false; continue; }
                 int key=ModConfig.getBind(i);
                 bindPressed[i]=key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST
                     && GLFW.glfwGetKey(client.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
@@ -165,6 +170,7 @@ public class FastModClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ModConfig.saveShortcuts();
             Studio.save();
             AutoParkour.release(client);
             com.fastmod.render.VisualEffects.reset();
@@ -179,6 +185,7 @@ public class FastModClient implements ClientModInitializer {
             com.fastmod.module.TrollingStaff.reset(client);
             com.fastmod.module.Ldac.release();
             ModConfig.save();
+            ModConfig.saveShortcuts();
             Studio.save();
             DiscordRpcManager.stop();
         });
@@ -230,6 +237,7 @@ public class FastModClient implements ClientModInitializer {
             }
 
             for (int i = 0; i < bindPressed.length; i++) {
+                if (ModConfig.isSecondaryMenuBinding(ModConfig.BIND_NAMES[i])) { bindPressed[i]=false; continue; }
                 int key = ModConfig.getBind(i);
                 boolean pressed = key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST
                     && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
