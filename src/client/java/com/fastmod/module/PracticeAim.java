@@ -77,7 +77,8 @@ public final class PracticeAim {
         }
 
         LivingEntity chosen = null;
-        double best = Double.POSITIVE_INFINITY;
+        double bestScore = Double.POSITIVE_INFINITY;
+        double selectedScore = Double.POSITIVE_INFINITY;
         var eye = p.getEyePos();
         for (var entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity mob) || mob == p || !mob.isAlive() || mob.isRemoved()
@@ -90,21 +91,30 @@ public final class PracticeAim {
             float dp = (float) -Math.toDegrees(Math.atan2(diff.y, Math.hypot(diff.x, diff.z))) - p.getPitch();
             if (ModConfig.aimMode != ModConfig.AimMode.Instant360 && Math.abs(dy) > ModConfig.aimFov / 2.0) continue;
             if (!ModConfig.aimThroughWalls && !p.canSee(mob)) continue;
+
             if (mob == ModConfig.currentTarget || (mob == lastHit && ModConfig.currentTarget == null)) {
                 chosen = mob;
                 break;
             }
+
             double score = switch (ModConfig.aimPriority) {
                 case Angle -> Math.hypot(dy, dp);
                 case Distance -> distance;
                 case Health -> mob.getHealth();
             };
-            // Avoid switching back and forth when two targets have similar scores.
-            if (mob == selected) score *= 0.9;
-            if (score < best || (score == best && mob == selected)) {
-                best = score;
+            if (mob == selected) selectedScore = score;
+            if (score < bestScore || (score == bestScore && mob == selected)) {
+                bestScore = score;
                 chosen = mob;
             }
+        }
+
+        // Keep the current target when another entity is only marginally preferable.
+        // This prevents the 360° selector from alternating between nearby entities.
+        if (selected != null && selectedScore < Double.POSITIVE_INFINITY
+                && chosen != null && chosen != selected
+                && bestScore >= selectedScore * 0.75) {
+            chosen = selected;
         }
         select(chosen);
     }
@@ -134,14 +144,23 @@ public final class PracticeAim {
         float dy = horizontal < 1e-5 ? 0 : MathHelper.wrapDegrees(
                 (float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYaw());
         float dp = (float) -Math.toDegrees(Math.atan2(diff.y, horizontal)) - p.getPitch();
-        if (ModConfig.aimMode != ModConfig.AimMode.Instant360) {
-            if (dt <= 0) return;
+        if (dt <= 0) return;
+        float angle = (float) Math.hypot(dy, dp);
+        if (angle < 0.001f) {
+            yawSpeed = pitchSpeed = 0;
+            return;
+        }
+
+        if (ModConfig.aimMode == ModConfig.AimMode.Instant360) {
+            // Acquire the target immediately, but converge to its moving hitbox smoothly.
+            // Exponential response is frame-rate independent and has no spring overshoot.
+            float response = 16f + Math.clamp(ModConfig.aimSpeed, 1, 15) * 3.2f;
+            float blend = (float) -Math.expm1(-response * dt);
+            dy *= blend;
+            dp *= blend;
+            yawSpeed = pitchSpeed = 0;
+        } else {
             float speed = Math.clamp(ModConfig.aimSpeed, 1, 15) * 20f;
-            float angle = (float) Math.hypot(dy, dp);
-            if (angle < 0.01f) {
-                yawSpeed = pitchSpeed = 0;
-                return;
-            }
             float step = Math.min(speed * dt, angle);
             if (ModConfig.aimMode == ModConfig.AimMode.LegitAim) {
                 step = Math.min(step, angle * (float) -Math.expm1(-5 * dt));
