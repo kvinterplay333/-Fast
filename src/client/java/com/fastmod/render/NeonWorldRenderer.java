@@ -4,6 +4,11 @@ import com.fastmod.ModConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderPhase;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.VertexFormat;
+import java.util.OptionalDouble;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
@@ -20,6 +25,15 @@ public final class NeonWorldRenderer {
     private final float alpha;
     private final double size, time;
     private static final double TAU=Math.PI*2;
+    private static final RenderLayer BLOCK_ESP_THROUGH_WALLS=RenderLayer.of(
+        "fastmod_block_esp_through_walls", VertexFormats.LINES, VertexFormat.DrawMode.LINES, 1536,
+        false, false, RenderLayer.MultiPhaseParameters.builder()
+            .program(RenderPhase.LINES_PROGRAM)
+            .lineWidth(new RenderPhase.LineWidth(OptionalDouble.of(1.8)))
+            .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
+            .depthTest(RenderPhase.ALWAYS_DEPTH_TEST)
+            .writeMaskState(RenderPhase.COLOR_MASK)
+            .build(false));
     private NeonWorldRenderer(WorldRenderContext ctx,Vec3d camera){
         this.ctx=ctx;this.camera=camera;matrix=ctx.matrices().peek();
         rgb=Color.HSBtoRGB(ModConfig.visualHue/360f,.68f,1f)&0xffffff;
@@ -70,7 +84,7 @@ public final class NeonWorldRenderer {
             }
         }
         if(ModConfig.blockEspEnabled) for(var p:BlockEspCache.positions()){
-            if(mc.world.isChunkLoaded(p.getX()>>4,p.getZ()>>4) && ModConfig.espBlocks.contains(net.minecraft.registry.Registries.BLOCK.getId(mc.world.getBlockState(p).getBlock()))) r.box(new Box(p).expand(.002),.7f);
+            if(mc.world.isChunkLoaded(p.getX()>>4,p.getZ()>>4) && ModConfig.espBlocks.contains(net.minecraft.registry.Registries.BLOCK.getId(mc.world.getBlockState(p).getBlock()))) r.blockBox(new Box(p).expand(.002),.7f);
         }
     }
     private int color(float opacity,boolean bright){
@@ -143,6 +157,16 @@ public final class NeonWorldRenderer {
                     line(x,y,fade*.8f);
                 }
             }
+        }
+    }
+    private void blockBox(Box b,float opacity){
+        Vec3d[] p=new Vec3d[8];for(int i=0;i<8;i++)p[i]=new Vec3d((i&1)==0?b.minX:b.maxX,(i&2)==0?b.minY:b.maxY,(i&4)==0?b.minZ:b.maxZ);
+        var out=ctx.consumers().getBuffer(BLOCK_ESP_THROUGH_WALLS);
+        int c=color(opacity,true);
+        for(int i=0;i<8;i++)for(int bit=1;bit<=4;bit<<=1)if((i&bit)==0){
+            Vec3d a=p[i].subtract(camera),z=p[i|bit].subtract(camera);
+            out.vertex(matrix,(float)a.x,(float)a.y,(float)a.z).color(c).normal(matrix,0,1,0);
+            out.vertex(matrix,(float)z.x,(float)z.y,(float)z.z).color(c).normal(matrix,0,1,0);
         }
     }
     private void box(Box b,float opacity){
