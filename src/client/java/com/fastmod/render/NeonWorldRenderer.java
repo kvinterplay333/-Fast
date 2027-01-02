@@ -27,7 +27,7 @@ public final class NeonWorldRenderer {
     private static final double TAU=Math.PI*2;
     private static final RenderPipeline BLOCK_ESP_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.RENDERTYPE_LINES_SNIPPET)
-            .withLocation("fastmod:pipeline/block_esp_through_walls")
+            .withLocation("fastmod/pipeline/block_esp_through_walls")
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
             .build()
     );
