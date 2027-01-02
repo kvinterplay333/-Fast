@@ -57,7 +57,7 @@ public final class PracticeAim {
      */
     private static Vec3d aimPoint(LivingEntity target, float tickDelta) {
         Vec3d boxCenter = target.getBoundingBox().getCenter();
-        return boxCenter.add(target.getLerpedPos(tickDelta).subtract(target.getPos()));
+        return boxCenter.add(target.getLerpedPos(tickDelta).subtract(new Vec3d(target.getX(), target.getY(), target.getZ())));
     }
 
     public static void tick(MinecraftClient client) {
