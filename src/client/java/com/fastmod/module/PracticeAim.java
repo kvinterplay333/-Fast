@@ -7,6 +7,7 @@ import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public final class PracticeAim {
     private static LivingEntity lastHit, selected;
@@ -49,6 +50,16 @@ public final class PracticeAim {
         previousMode = ModConfig.aimMode;
     }
 
+    /**
+     * Interpolates the center of the entity's actual hitbox for this render frame.
+     * Using the hitbox center in both selection and aiming keeps every aim mode
+     * aligned to the same point, including non-standard or shifted hitboxes.
+     */
+    private static Vec3d aimPoint(LivingEntity target, float tickDelta) {
+        Vec3d boxCenter = target.getBoundingBox().getCenter();
+        return boxCenter.add(target.getLerpedPos(tickDelta).subtract(target.getPos()));
+    }
+
     public static void tick(MinecraftClient client) {
         if (!enabled()) { reset(); return; }
         if (!active(client)) {
@@ -74,7 +85,7 @@ public final class PracticeAim {
             if (ModConfig.aimLastHitOnly && mob != lastHit) continue;
             double distance = mob.getBoundingBox().squaredMagnitude(eye);
             if (distance > ModConfig.aimRange * ModConfig.aimRange) continue;
-            var diff = mob.getBoundingBox().getCenter().subtract(eye);
+            var diff = aimPoint(mob, 1.0f).subtract(eye);
             float dy = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYaw());
             float dp = (float) -Math.toDegrees(Math.atan2(diff.y, Math.hypot(diff.x, diff.z))) - p.getPitch();
             if (ModConfig.aimMode != ModConfig.AimMode.Instant360 && Math.abs(dy) > ModConfig.aimFov / 2.0) continue;
@@ -116,8 +127,8 @@ public final class PracticeAim {
         float dt = frameAt == 0 ? 1f / 120f : Math.clamp((now - frameAt) * 1e-9f, 0f, 0.05f);
         frameAt = now;
         var p = client.player;
-        var diff = selected.getLerpedPos(progress).add(0, selected.getHeight() * 0.5, 0)
-                .add(ModConfig.aimPrediction?selected.getVelocity().multiply(2):net.minecraft.util.math.Vec3d.ZERO)
+        var diff = aimPoint(selected, progress)
+                .add(ModConfig.aimPrediction?selected.getVelocity().multiply(2):Vec3d.ZERO)
                 .subtract(p.getCameraPosVec(progress));
         double horizontal = Math.hypot(diff.x, diff.z);
         float dy = horizontal < 1e-5 ? 0 : MathHelper.wrapDegrees(
