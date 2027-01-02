@@ -86,7 +86,11 @@ public class FastModScreen extends Screen {
         }
         wasPageDownPressed = isPageDown;
 
-        // Ожидание нажатия клавиши для бинда Aura
+        // The unlocked Combat panel is session-only and has no bind capture.
+        if (waitingForBind >= 0 && waitingForBind < ModConfig.BIND_NAMES.length
+                && ModConfig.isSecondaryMenuBinding(ModConfig.BIND_NAMES[waitingForBind])) waitingForBind = -1;
+
+        // Ожидание нажатия клавиши для бинда
         if (waitingForBind >= 0) {
             for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
                 if (GLFW.glfwGetKeyName(key, 0) == null && key < GLFW.GLFW_KEY_ESCAPE) continue;
@@ -719,6 +723,7 @@ public class FastModScreen extends Screen {
     }
 
     private int keyChip(DrawContext ctx,int x,int y,int w,int h,String label,int mx,int my,boolean click){
+        if(ModConfig.isSecondaryMenuBinding(label))return w;
         for(int i=0;i<ModConfig.BIND_NAMES.length;i++){
             if(!label.equals(ModConfig.BIND_NAMES[i]))continue;
             int k=ModConfig.getBind(i);
