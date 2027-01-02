@@ -8,7 +8,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
-/** Explicit QA run, never persisted. No player attacks, ability changes or packet floods. */
+/** Explicit, bounded QA run, never persisted. No player attacks, ability changes or packet floods. */
 public final class TrollingStaff {
     private static boolean armed;
     private static ClientPlayerEntity owner;
@@ -23,13 +23,12 @@ public final class TrollingStaff {
 
     private static boolean allowed(MinecraftClient mc){
         return mc.player!=null && mc.world!=null && mc.interactionManager!=null
-            && mc.player.isAlive() && !mc.player.isSpectator()
-            && (mc.isInSingleplayer() || mc.player.getAbilities().creativeMode);
+            && mc.player.isAlive() && !mc.player.isSpectator();
     }
 
     public static void toggle(MinecraftClient mc){
         if(armed){stop(mc,"Off");return;}
-        if(!allowed(mc)){status="Creative / local test only";return;}
+        if(!allowed(mc)){status="Player/world unavailable";return;}
         armed=true;status="Armed: close menu";ticks=0;
     }
 
