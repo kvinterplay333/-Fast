@@ -47,7 +47,7 @@ public class ModConfig {
     public static void saveShortcuts() {
         var data = new java.util.Properties();
         for (int i=0;i<BIND_NAMES.length;i++)
-            if (!com.fastmod.gui.Studio.persistent(i) && !BIND_NAMES[i].equals("TrollingStaff"))
+            if (!com.fastmod.gui.Studio.persistent(i) && !isSecondaryMenuBinding(BIND_NAMES[i]))
                 data.setProperty("key."+BIND_NAMES[i], Integer.toString(getBind(i)));
         macros.forEach((key,command)->data.setProperty("macro."+key,command));
         try {
@@ -68,7 +68,7 @@ public class ModConfig {
         } catch (java.io.IOException | IllegalArgumentException e) { LOGGER.warn("Cannot read shortcuts",e); return; }
         macros.clear();
         for (int i=0;i<BIND_NAMES.length;i++) {
-            if (com.fastmod.gui.Studio.persistent(i) || BIND_NAMES[i].equals("TrollingStaff")) continue;
+            if (com.fastmod.gui.Studio.persistent(i) || isSecondaryMenuBinding(BIND_NAMES[i])) continue;
             try {
                 int key=Integer.parseInt(data.getProperty("key."+BIND_NAMES[i],"-1"));
                 if (key==-1 || key>=32 && key<=GLFW.GLFW_KEY_LAST) setBind(i,key);
@@ -180,6 +180,29 @@ public class ModConfig {
         java.util.Arrays.stream(ORIGINAL_BIND_NAMES),
         java.util.stream.Stream.concat(java.util.stream.Stream.of("TriggerBot","AutoTotem","AutoPotion","AutoMace","NoFriendDamage"),
             java.util.Arrays.stream(com.fastmod.module.CombatExtras.bindingNames()))).toArray(String[]::new);
+
+    // These controls belong to the unlocked Combat panel and are intentionally session-only.
+    private static final java.util.Set<String> SECONDARY_MENU_BINDINGS = createSecondaryMenuBindings();
+
+    private static java.util.Set<String> createSecondaryMenuBindings() {
+        var names = new java.util.HashSet<String>();
+        java.util.Collections.addAll(names,
+            "Aura", "AimAssist", "Fine Saturation", "Saturation",
+            "TriggerBot", "AutoTotem", "AutoPotion", "AutoMace", "NoFriendDamage");
+        names.addAll(java.util.Arrays.asList(com.fastmod.module.CombatExtras.bindingNames()));
+        return java.util.Set.copyOf(names);
+    }
+
+    public static boolean isSecondaryMenuBinding(String name) {
+        return name != null && SECONDARY_MENU_BINDINGS.contains(name);
+    }
+
+    public static boolean isBindableModule(String name) {
+        if (name == null || isSecondaryMenuBinding(name)) return false;
+        for (String bindName : BIND_NAMES)
+            if (bindName.equalsIgnoreCase(name)) return true;
+        return false;
+    }
     private static final int[] visualKeys = new int[BIND_NAMES.length - 5];
     static { java.util.Arrays.fill(visualKeys, GLFW.GLFW_KEY_UNKNOWN); }
 
