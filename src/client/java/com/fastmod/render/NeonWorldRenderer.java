@@ -3,12 +3,12 @@ package com.fastmod.render;
 import com.fastmod.ModConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.VertexFormat;
-import java.util.OptionalDouble;
+import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
@@ -25,15 +25,16 @@ public final class NeonWorldRenderer {
     private final float alpha;
     private final double size, time;
     private static final double TAU=Math.PI*2;
-    private static final RenderLayer BLOCK_ESP_THROUGH_WALLS=RenderLayer.of(
-        "fastmod_block_esp_through_walls", VertexFormats.LINES, VertexFormat.DrawMode.LINES, 1536,
-        false, false, RenderLayer.MultiPhaseParameters.builder()
-            .program(RenderPhase.LINES_PROGRAM)
-            .lineWidth(new RenderPhase.LineWidth(OptionalDouble.of(1.8)))
-            .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
-            .depthTest(RenderPhase.ALWAYS_DEPTH_TEST)
-            .writeMaskState(RenderPhase.COLOR_MASK)
-            .build(false));
+    private static final RenderPipeline BLOCK_ESP_PIPELINE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.RENDERTYPE_LINES_SNIPPET)
+            .withLocation("fastmod:pipeline/block_esp_through_walls")
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .build()
+    );
+    private static final RenderLayer BLOCK_ESP_THROUGH_WALLS = RenderLayer.of(
+        "fastmod_block_esp_through_walls",
+        RenderSetup.builder(BLOCK_ESP_PIPELINE).translucent().expectedBufferSize(1536).build()
+    );
     private NeonWorldRenderer(WorldRenderContext ctx,Vec3d camera){
         this.ctx=ctx;this.camera=camera;matrix=ctx.matrices().peek();
         rgb=Color.HSBtoRGB(ModConfig.visualHue/360f,.68f,1f)&0xffffff;
