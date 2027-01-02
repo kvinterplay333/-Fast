@@ -166,8 +166,8 @@ public final class NeonWorldRenderer {
         int c=color(opacity,true);
         for(int i=0;i<8;i++)for(int bit=1;bit<=4;bit<<=1)if((i&bit)==0){
             Vec3d a=p[i].subtract(camera),z=p[i|bit].subtract(camera);
-            out.vertex(matrix,(float)a.x,(float)a.y,(float)a.z).color(c).normal(matrix,0,1,0);
-            out.vertex(matrix,(float)z.x,(float)z.y,(float)z.z).color(c).normal(matrix,0,1,0);
+            out.vertex(matrix,(float)a.x,(float)a.y,(float)a.z).color(c).normal(matrix,0,1,0).lineWidth(1.8f);
+            out.vertex(matrix,(float)z.x,(float)z.y,(float)z.z).color(c).normal(matrix,0,1,0).lineWidth(1.8f);
         }
     }
     private void box(Box b,float opacity){
