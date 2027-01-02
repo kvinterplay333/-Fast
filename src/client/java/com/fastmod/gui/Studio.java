@@ -45,6 +45,7 @@ public final class Studio {
     private static Path file(int id){return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("fast-studio-"+id+".properties");}
     // Only controls available before the PageDown unlock belong in a profile.
     public static boolean persistent(int i){
+        if(i>=0 && i<ModConfig.BIND_NAMES.length && ModConfig.isSecondaryMenuBinding(ModConfig.BIND_NAMES[i]))return false;
         if(i>=0 && i<ModConfig.BIND_NAMES.length && WorldStyle.Effect.find(ModConfig.BIND_NAMES[i])!=null)return true;
         return switch(i){
             case 0,1,6,7,10,11,12,14,19,20,21,22,23,24,25,26,27,29,30 -> true;
@@ -59,7 +60,13 @@ public final class Studio {
             p.setProperty("x"+i,""+x[i]);p.setProperty("y"+i,""+y[i]);p.setProperty("size"+i,""+size[i]);
         }
         for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)p.setProperty(optionKey(i),""+enabled[i]);
-        for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))p.setProperty("key."+ModConfig.BIND_NAMES[i],""+ModConfig.getBind(i));
+        for(int i=0;i<ModConfig.BIND_NAMES.length;i++)
+            if(!ModConfig.isSecondaryMenuBinding(ModConfig.BIND_NAMES[i]))
+                p.setProperty("key."+ModConfig.BIND_NAMES[i],""+ModConfig.getBind(i));
+        ModConfig.macros.forEach((key,command)->{
+            if(key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && command!=null && !command.isBlank())
+                p.setProperty("macro."+key,command);
+        });
         for(int i=0;i<ui.length;i++)p.setProperty("ui."+UI_KEYS[i],Boolean.toString(ui[i]));
         WorldStyle.write(p);
         p.setProperty("fastUseEnabled",""+ModConfig.fastUseEnabled);
@@ -107,8 +114,17 @@ public final class Studio {
             size[i]=value(p,"size"+i,1,.5f,1.8f);
         }
         for(int i=0;i<enabled.length;i++)if(persistent(i+19)&&WorldStyle.Effect.find(FEATURES[i])==null)enabled[i]=Boolean.parseBoolean(p.getProperty(optionKey(i),Boolean.toString(defaultOn(i))));
-        for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(persistent(i))
+        for(int i=0;i<ModConfig.BIND_NAMES.length;i++)if(!ModConfig.isSecondaryMenuBinding(ModConfig.BIND_NAMES[i]))
             ModConfig.setBind(i,(int)value(p,"key."+ModConfig.BIND_NAMES[i],ModConfig.getBind(i),-1,GLFW.GLFW_KEY_LAST));
+        ModConfig.macros.clear();
+        for(String name:p.stringPropertyNames())if(name.startsWith("macro.")){
+            try{
+                int key=Integer.parseInt(name.substring(6));
+                String command=p.getProperty(name,"");
+                if(key>=GLFW.GLFW_KEY_SPACE && key<=GLFW.GLFW_KEY_LAST && !command.isBlank())
+                    ModConfig.macros.put(key,command);
+            }catch(NumberFormatException ignored){}
+        }
         for(int i=0;i<ui.length;i++)ui[i]=Boolean.parseBoolean(p.getProperty("ui."+UI_KEYS[i],"true"));
         WorldStyle.read(p);
         ModConfig.fastUseEnabled=Boolean.parseBoolean(p.getProperty("fastUseEnabled",""+ModConfig.fastUseEnabled));
