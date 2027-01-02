@@ -13,12 +13,14 @@ public final class PracticeAim {
     private static LivingEntity lastHit, selected;
     private static long hitAt, frameAt;
     private static float yawSpeed,pitchSpeed;
+    private static Vec3d smoothedPrediction = Vec3d.ZERO;
     private static ModConfig.AimMode previousMode;
     public static void recordHit(LivingEntity target) {
         if(ModConfig.aimAssistEnabled && accepts(target)) { lastHit=target; hitAt=System.nanoTime(); }
     }
     public static void reset() {
         lastHit=selected=null; hitAt=frameAt=0; previousMode=null; yawSpeed=pitchSpeed=0;
+        smoothedPrediction = Vec3d.ZERO;
     }
     private static boolean accepts(LivingEntity target) {
         if(CombatExtras.excluded(target)) return false;
@@ -45,6 +47,7 @@ public final class PracticeAim {
         if (target != selected || previousMode != ModConfig.aimMode) {
             yawSpeed = pitchSpeed = 0;
             frameAt = 0;
+            smoothedPrediction = Vec3d.ZERO;
         }
         selected = target;
         previousMode = ModConfig.aimMode;
@@ -130,20 +133,38 @@ public final class PracticeAim {
             select(null);
             return;
         }
-        if(ModConfig.aimStopOnTarget && client.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult hit && hit.getEntity()==selected) {
-            yawSpeed=pitchSpeed=0; frameAt=0; return;
-        }
         long now = System.nanoTime();
         float dt = frameAt == 0 ? 1f / 120f : Math.clamp((now - frameAt) * 1e-9f, 0f, 0.05f);
         frameAt = now;
         var p = client.player;
-        var diff = aimPoint(selected, progress)
-                .add(ModConfig.aimPrediction?selected.getVelocity().multiply(2):Vec3d.ZERO)
+        Vec3d prediction = Vec3d.ZERO;
+        if (ModConfig.aimPrediction) {
+            Vec3d wantedPrediction = selected.getVelocity().multiply(2);
+            if (ModConfig.aimMode == ModConfig.AimMode.Instant360) {
+                // Smooth tick-based velocity changes so prediction does not jump on each movement update.
+                float predictionBlend = (float) -Math.expm1(-12f * dt);
+                smoothedPrediction = smoothedPrediction.lerp(wantedPrediction, predictionBlend);
+                prediction = smoothedPrediction;
+            } else {
+                prediction = wantedPrediction;
+            }
+        } else {
+            smoothedPrediction = Vec3d.ZERO;
+        }
+        var diff = aimPoint(selected, progress).add(prediction)
                 .subtract(p.getCameraPosVec(progress));
         double horizontal = Math.hypot(diff.x, diff.z);
         float dy = horizontal < 1e-5 ? 0 : MathHelper.wrapDegrees(
                 (float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90 - p.getYaw());
         float dp = (float) -Math.toDegrees(Math.atan2(diff.y, horizontal)) - p.getPitch();
+        // Do not stop merely because the crosshair touched the hitbox edge.
+        // Wait until it is genuinely close to the selected hitbox center.
+        boolean underCrosshair = client.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult hit
+                && hit.getEntity() == selected;
+        if (ModConfig.aimStopOnTarget && underCrosshair && Math.hypot(dy, dp) < 0.35f) {
+            yawSpeed = pitchSpeed = 0;
+            return;
+        }
         if (dt <= 0) return;
         float angle = (float) Math.hypot(dy, dp);
         if (angle < 0.001f) {
